@@ -129,18 +129,23 @@ Rule of thumb: **keep Griftlands' rendering (line, tone count, palette, grain) a
 * Outline at silhouette weight, with interior strand lines at interior weight and open ends.
 * Colour: natural or stylised but **desaturated to 25–50 % saturation**, unless the hair is the character's single accent.
 
-**Proportions:** **7–7.5 heads** (a slightly larger head than Klei's 7.5–8) with slimmer limbs if desired. Keep **Griftlands-sized hands and boots**, because small anime hands vanish at combat scale. Keep shoulders broad enough for the silhouette to read beside Klei bodies.
+**Proportions:** **7–7.5 heads** (a slightly larger head than Klei's 7.5–8) with slimmer limbs if desired. State head counts **both ways**: skull only (crown to chin) and with hair, since anime hair adds a lot of head mass on screen (Saela: 6.8 skull-only, about 5.4 with hair). Keep **Griftlands-sized hands and boots**, because small anime hands vanish at combat scale. Keep shoulders broad enough for the silhouette to read beside Klei bodies.
 
-**Cel shading:** exactly as in section 3: one hard shadow tone per material, hue-shifted. Pick a key light (front-upper-left in the facing-right drawing) and keep it consistent across every part and pose. Anime-style ambient-occlusion lines under the chin and hair are fine as **shadow shapes**, not gradients.
+**Cel shading:** exactly as in section 3: one hard shadow tone per material, hue-shifted. Key light: **screen upper-left in the facing-right source drawing**, so shadows fall on the screen-right, lower side of each form; it mirrors with the fighter. For a character facing right that light comes from slightly *behind* her, which is also what Klei's Sal dialog art shows (shadows on the screen-right side of her jaw, scarf and torso) [E]. Keep it consistent across every part and pose. Shadow masses cover roughly a third to a half of each form as graphic wedges and drips, not thin rim crescents (Saela r5, `griftanim.ink` `mass`); faces keep only small plane shadows so expressions read. Anime-style ambient-occlusion lines under the chin and hair are fine as **shadow shapes**, not gradients.
 
 **Costume:** anime silhouettes (asymmetric coats, long scarves or ribbons, detached sleeves) built from Havarian materials: worn cloth, leather straps, buckles, pouches, riveted plates with hatching, and cyan or yellow-green tech lights on the glow layer.
 At most two saturated accents per character, with the rest muted.
 
-**Do not use:** soft airbrush shading, glossy specular hair, coloured or sepia line art, screentone dots, bloom, sparkles, pastel full-saturation palettes, thin uniform vector lines, pure-white large fills, or anime "speed-line" FX baked into body parts (FX go in separate banks).
+**Do not use:** soft airbrush shading, glossy specular hair, coloured or sepia line art, screentone dots, bloom, sparkles, pastel full-saturation palettes, thin uniform vector lines, pure-white large fills, or anime "speed-line" FX baked into body parts. **FX go in separate banks** (AUTHORING 11); the one exception is a colour effect on a body part itself, such as an edge flare keyed as an `add` track on the weapon slot.
 
 ## 8. Automated style check (run on every preview we render)
 
-Run `style_probe.py`-style measurements on our exported atlas or part sheet and fail the build if:
+**Implemented (r5) as `griftanim/qa.py`**, run by every `griftanim pack` as warnings and by `griftanim qa
+characters/<id>`; the per-character tests (`tests/test_saela.py`) turn them into failures. Implemented:
+line core colour, silhouette stroke width (needs `qa.head_height`), grain, saturation and accents,
+margins, and shadow coverage per material (needs `qa.materials`); plus motion checks (planted-foot skate,
+idle amplitude). Not implemented: "shadow tones per material" as a count, the smallest multicolour
+feature, and the AA ring width. The table remains the target:
 
 | check | target (Klei reference) |
 |---|---|

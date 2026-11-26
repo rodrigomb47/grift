@@ -54,7 +54,11 @@ def test_unpack_pack_reencodes_edited_png(hesh_zip, tmp_path):
     t = packed.texture(0)
     assert t.ktex == (2, 926, 1388)                  # re-encoded with the true size header
     assert tuple(t.decode()[2, 2]) == (255, 0, 0, 255)
-    assert packed.build == bank.build and packed.anims == bank.anims
+    # the bins are unchanged byte for byte (tz is no longer spelled out in anim.json when it equals the
+    # element index, so compare serialised bytes rather than the in-memory model)
+    assert packed.build.to_bytes() == bank.build.to_bytes()
+    assert packed.anims.to_bytes() == bank.anims.to_bytes()
+    assert not packed.notes
 
 
 def test_synthetic_bank_write_read(tmp_path):

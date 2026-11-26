@@ -151,7 +151,11 @@ Notes:
 * The hash covers the lower-cased string, but the table stores the original case
   (e.g. `Layer_2`) (CONFIRMED).
 * For non-ASCII input it is unknown whether the hash runs per byte or per code
-  point (OPEN). **Restrict all names to ASCII** `[A-Za-z0-9_ -]`.
+  point (OPEN). **Restrict all names to ASCII** `[A-Za-z0-9_ -]`. Our `klei_hash`
+  hashes the **UTF-8 bytes with ASCII-only lower-casing**, which is what a C++ engine
+  calling `tolower` per byte in the "C" locale would compute (INFERRED; identical to the
+  old code-point version for every ASCII name). `validate` makes any non-ASCII name an
+  **error**: symbol, layer, anim, colour channel, build name and material.
 * Hash collisions are possible. A writer must reject two different names with
   the same hash inside one bank (INFERRED necessity).
 
@@ -301,8 +305,27 @@ place them right after `folder_hash`. The bytes agree.
 | `add_*` | Additive colour, 0..1 (= value/255), order **A,B,G,R**. | CONFIRMED (see 5.3) |
 | `a,b,c,d,tx,ty` | Affine transform from the symbol's local space to the parent (anim root, or the enclosing nested anim). Full affine is used in Klei data: non-uniform scale (0.16…4.38), shear (`b=0, c=±1.75`), and mirroring (211 of 687 bog elements have det < 0). | CONFIRMED (see 5.4) |
 | `tz` | Equals the element's index in the frame's element list (708/708 elements). | CONFIRMED |
-| element order / draw order | **Element 0 is the front-most** (drawn last); higher index = further back. Evidence: gltools assigns Spriter `z_index = num_elements - i` (first = top); Flash JSFL exporters list layers top-down, and the Klei XML in `anim_data.png` numbers `depth` 1..n in list order. Our render of `drusk1` cannot separate the two orders: its glow and colour layers share linework. | INFERRED (strong) |
+| element order / draw order | **Element 0 is the front-most** (drawn last); higher index = further back. Evidence: gltools assigns Spriter `z_index = num_elements - i` (first = top); Flash JSFL exporters list layers top-down, and the Klei XML in `anim_data.png` numbers `depth` 1..n in list order; in Klei's bog `fx` anim `Layer_3` is listed before `Layer_2` (supports it), while `idle_fx` is non-monotonic (no help). Our render of `drusk1` cannot separate the two orders: its glow and colour layers share linework. Klei data always has `tz == index`, so "sorted by tz" and "list order" cannot be told apart either. **Because every character we bake depends on this, it is a switch, not a constant** (section 5.2.1). | INFERRED (strong) |
 | hashed strings | Exactly the set of element symbol names (including nested anim names used as symbols) plus folder names. Anim names and root symbols are **not** included unless also used as a symbol or folder. Order arbitrary. | CONFIRMED |
+
+#### 5.2.1 Draw order is switchable until it is CONFIRMED
+
+If the engine drew element 0 at the back, every character would render inside out (face under the
+skull, sash behind the hips). So the convention is one setting, used consistently by every tool:
+
+| Where | Setting |
+|---|---|
+| character source | `"export": {"element_order": "front_first"}` (default) or `"back_first"`: the baker writes each frame's list reversed; `tz` is always the new index |
+| `griftanim pack characters/<id>` | `--element-order back_first` overrides it; `--build-name` gives the variant its own build name |
+| `griftanim render` | `--element-order back_first` draws a bank under the other convention |
+| `griftanim reorder IN.zip OUT.zip` | reverses every frame of an existing bank (bboxes unchanged, `tz` re-derived) |
+| `griftanim order-probe BANK` | reads a *proven* bank (e.g. the user's Hyacine/Narmaya humanoids): counts frames where face features (eye/mouth/brow…) overlap the head and reports which side has the lower index |
+| verify / previews | `compile` renders the zip with the character's convention and pixel-diffs it against the source rig (which draws by z), so both conventions verify |
+
+The frame bbox (union of quads) does not depend on the order. **To settle it:** run `order-probe` on
+the user's banks tomorrow (offline), then load `out/_rigtest_front0.zip` and `out/_rigtest_back0.zip`
+in one game session; the one whose labelled face parts sit on top of the head is right. Then set the
+default in `griftanim/character.py` (`EXPORT_DEFAULTS`) and relabel this row CONFIRMED.
 
 ### 5.3 Colour transform
 
@@ -423,7 +446,22 @@ axis (the 4 px pad). In `idle_side` the scale 0.9999847 scales the bbox too
   lag one frame behind the elements, a one-frame bbox lag in the exporter.
   Content-trimmed rotated `fx17`/`bolt_b` quads explain the smaller 2–20 unit misfits.
 
-CONFIRMED approximate.
+**Correction (review, r5):** "stored bbox = quad union minus the pad" holds **only for axis-aligned
+frames** (hesh; bog `drusk1`/`drusk2`, 8.4–8.9 units narrower in total). On rotated or scaled FX frames
+Klei's box is much **tighter** than the quad union: 57–89 units narrower in `fx`/`pre_fx`, 2.9–97 in
+`idle_fx`. It is probably fitted to the visible (alpha) pixels after transformation. Our writer stores
+the exact quad union shrunk by the pad (`pad / texture_scale` per side): never smaller than the
+content, so it is safe for culling. If the game turns out to place UI from it (health bar, intent
+icons), FX-heavy frames would make that UI jump; the fix then is to fit the box to transformed alpha
+ink, or to keep FX in their own bank (which Saela now does). INFERRED: which systems read the bbox.
+
+**Stale boxes after editing.** `unpack` records a content fingerprint per frame; `pack` gives every
+frame whose elements changed a fresh bbox and `tz = index` (`--bbox changed`, the default; `all` /
+`keep` also exist), so an unedited round trip stays byte-identical. `validate` warns when a stored box
+cannot belong to its frame (centre outside the quad union, or no overlap); Klei's own bog `idle_fx`
+frames 75–76 trip it (the exporter lag above).
+
+CONFIRMED approximate (axis-aligned); Klei's rule for rotated frames is INFERRED.
 
 ### 5.9 What anim.bin does NOT contain (vs. Don't Starve)
 
@@ -626,12 +664,14 @@ Frame bbox: `x` ∈ [-966.8, 1250.8], `y` ∈ [-312.3, 183.2], `w` ≤ 1955.4,
    * Header totals exact.
    * `root_symbol = "character"`, `frame_rate = 30.0`, `looping = 0` (OPEN whether 1 matters).
    * Every frame is a full keyframe.
-   * Elements in front-to-back order with `tz = index`.
+   * Elements in front-to-back order (the `element_order` switch, 5.2.1) with `tz = index`, always.
    * Colour floats in **A,B,G,R** order (identity `1,1,1,1 / 0,0,0,0`).
    * Matrix floats `a,b,c,d,tx,ty` in Flash order.
    * `symbol_frame` is a frame number covered by that symbol's timeline.
    * `folder_hash` = a layer name (use the part name).
-   * Frame bbox = union of transformed quads, or `0,0,0,0` when empty.
+   * Frame bbox = union of transformed quads (inset by the pad), or `0,0,0,0` when empty. Recompute it
+     whenever a frame's elements change.
+   * Every anim has at least one frame; no anim may share a name (hash) with a build symbol; all names ASCII.
    * Hash table = all element symbol names + folder names.
 5. Validate every output by re-parsing it with zero leftover bytes, plus a reference render (section 6).
 6. Keep every hash collision-free within a bank, and use mod-prefixed names (`build_name`, anim names if custom) to avoid clashes with vanilla content (INFERRED).
@@ -651,13 +691,16 @@ Frame bbox: `x` ∈ [-966.8, 1250.8], `y` ∈ [-312.3, 183.2], `w` ≤ 1955.4,
    `root_symbol`, `sdf_materials`, and the frame bbox.
 5. Colour-channel names used by person builds (`skin`, `hair`, `base_glove`, …)
    and how `glow` and bloom are applied.
-6. Draw order: confirm element 0 = front in-game (or from Klei source data).
+6. Draw order: confirm element 0 = front, offline with `griftanim order-probe` on the user's proven
+   humanoid banks, then in game with `out/_rigtest_front0.zip` vs `out/_rigtest_back0.zip` (5.2.1).
 7. Nested anim lookup (by `name` or `root_symbol`?), and colour composition through nesting.
 8. Whether the game reads texture dimensions from the KTEX header or from the DDS
    (hesh suggests a mismatched header is tolerated), whether mipmaps are required,
    and whether the atlas must be premultiplied (sample atlases look straight-alpha
    but are modder-encoded).
-9. How the game hashes non-ASCII names; maximum atlas size; multi-atlas support in practice.
+9. How the game hashes non-ASCII names (we reject them); maximum atlas size; multi-atlas support in practice;
+   whether a DXT5 mip chain is read (`export.mips`, TEX.md T0/T5).
+10. Which systems read the frame bbox (culling only, or UI placement too?), see 5.8.
 
 ---
 

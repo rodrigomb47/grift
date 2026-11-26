@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass
 
 from .binformat import ANIM_VERSION, BUILD_VERSION, AnimFile, Build
-from .hashing import SAFE_NAME_RE, is_unknown_name, klei_hash, name_hash
+from .hashing import SAFE_NAME_RE, is_ascii, is_unknown_name, klei_hash, name_hash
 
 __all__ = ["Issue", "validate_build", "validate_anims", "validate_bank", "has_errors"]
 
@@ -33,9 +33,11 @@ def has_errors(issues) -> bool:
 def _check_name(name: str, where: str, what: str, out: list[Issue]) -> None:
     if is_unknown_name(name):
         out.append(Issue("warning", where, f"{what} hash {name} has no string in the table"))
+    elif not is_ascii(name):
+        out.append(Issue("error", where, f"{what} {name!r} is not ASCII: how the engine hashes and "
+                                         "lower-cases non-ASCII names is unknown (FORMAT.md 3.1)"))
     elif not SAFE_NAME_RE.match(name):
-        out.append(Issue("warning", where, f"{what} {name!r} has characters outside [A-Za-z0-9_ .-] "
-                                           "(non-ASCII hashing is unverified)"))
+        out.append(Issue("warning", where, f"{what} {name!r} has characters outside [A-Za-z0-9_ .-]"))
 
 
 def _check_collisions(names, where: str, out: list[Issue]) -> None:
@@ -54,6 +56,13 @@ def validate_build(build: Build) -> list[Issue]:
     W = "build.bin"
     if build.version != BUILD_VERSION:
         out.append(Issue("error", W, f"version {build.version}, expected {BUILD_VERSION}"))
+    if not build.name:
+        out.append(Issue("warning", W, "empty build name"))
+    else:
+        _check_name(build.name, W, "build name", out)
+    for m in list(build.materials) + list(build.sdf_materials):
+        if not is_ascii(m):
+            out.append(Issue("error", W, f"material {m!r} is not ASCII"))
     if not build.materials:
         out.append(Issue("warning", W, "no materials (every frame must then be blank)"))
     if build.sdf_materials:
@@ -113,11 +122,19 @@ def validate_anims(anims: AnimFile, build: Build | None = None) -> list[Issue]:
     symbols = build.symbol_map() if build else {}
     anim_hashes = {klei_hash(a.name) for a in anims.anims}
     nested_used: set[str] = set()
+    scene = None
+    if build is not None:
+        from .scene import Scene
+        scene = Scene(anims, build)
     for a in anims.anims:
         w = f"anim {a.name!r}"
         _check_name(a.name, w, "anim name", out)
+        if klei_hash(a.name) in symbols:
+            out.append(Issue("error", w, f"anim name equals build symbol {symbols[klei_hash(a.name)].name!r}: "
+                                         "an element naming it is ambiguous (symbol or nested anim?)"))
         if not a.frames:
-            out.append(Issue("warning", w, "anim has no frames"))
+            out.append(Issue("error", w, "anim has no frames (the engine indexes frames; untested, "
+                                         "likely to crash or misbehave)"))
         if not (a.frame_rate > 0 and math.isfinite(a.frame_rate)):
             out.append(Issue("error", w, f"frame_rate {a.frame_rate}"))
         elif a.frame_rate != 30.0:
@@ -125,16 +142,24 @@ def validate_anims(anims: AnimFile, build: Build | None = None) -> list[Issue]:
         if a.looping:
             out.append(Issue("info", w, f"looping flag {a.looping} (0 in all samples; effect unknown)"))
         missing_bbox = 0
+        stale: list[int] = []
+        bad_tz = 0
         for k, fr in enumerate(a.frames):
             if fr.bbox is None:
                 missing_bbox += 1
+            elif scene is not None and _bbox_is_stale(scene, a, k, fr.bbox):
+                stale.append(k)
             for i, e in enumerate(fr.elements):
                 ew = f"{w} frame {k} element {i}"
                 vals = tuple(e.matrix) + tuple(e.mult) + tuple(e.add)
                 if not all(math.isfinite(v) for v in vals):
                     out.append(Issue("error", ew, "non-finite matrix/colour value"))
-                if e.tz is not None and e.tz != i:
-                    out.append(Issue("info", ew, f"tz {e.tz} != index {i}"))
+                if not e.tz_is_index(i):
+                    bad_tz += 1
+                    if bad_tz <= 3:
+                        out.append(Issue("warning", ew, f"tz {e.tz} != element index {i} (Klei data always "
+                                                        "has tz == index; if the engine sorts by tz, the "
+                                                        "element order is not what is drawn)"))
                 if not e.layer:
                     out.append(Issue("warning", ew, "empty layer name"))
                 h = name_hash(e.symbol)
@@ -149,11 +174,47 @@ def validate_anims(anims: AnimFile, build: Build | None = None) -> list[Issue]:
                     nested_used.add(e.symbol)
                 else:
                     out.append(Issue("error", ew, f"symbol {e.symbol!r} is neither a build symbol nor an anim"))
+        if bad_tz > 3:
+            out.append(Issue("warning", w, f"{bad_tz} elements in total have tz != index"))
+        if stale:
+            out.append(Issue("warning", w, f"stored bbox does not match the frame content on frame(s) "
+                                           f"{_ranges(stale)} (stale after an edit? `pack` recomputes "
+                                           "edited frames.  Klei's exporter leaves a few such frames too, "
+                                           "e.g. bog idle_fx 75-76)"))
         if missing_bbox:
             out.append(Issue("info", w, f"{missing_bbox} frame(s) without bbox (computed on save)"))
     for n in sorted(nested_used):
         out.append(Issue("info", W, f"anim {n!r} is used as a nested symbol (supported, but our writer avoids nesting)"))
     return out
+
+
+def _ranges(ks: list[int]) -> str:
+    out, i = [], 0
+    while i < len(ks):
+        j = i
+        while j + 1 < len(ks) and ks[j + 1] == ks[j] + 1:
+            j += 1
+        out.append(str(ks[i]) if i == j else f"{ks[i]}-{ks[j]}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def _bbox_is_stale(scene, anim, k: int, bbox) -> bool:
+    """A stored frame bbox is stale when it cannot belong to the frame's content: its centre lies
+    outside the union of the frame's quads (grown by 10 % or 8 units), or the two do not overlap.
+    Klei's own boxes are TIGHTER than the quad union on rotated frames (FORMAT.md 5.8), so tightness
+    alone is not flagged."""
+    b = scene.bounds(anim, [k])
+    cx, cy, w, h = bbox
+    if b is None:
+        return False                              # empty frame: any stored box is harmless
+    x0, y0, x1, y1 = b
+    if w == 0 and h == 0 and cx == 0 and cy == 0:
+        return True                               # content but a zero box (never computed)
+    m = max(8.0, 0.1 * max(x1 - x0, y1 - y0))
+    if not (x0 - m <= cx <= x1 + m and y0 - m <= cy <= y1 + m):
+        return True
+    return cx + w / 2 < x0 or cx - w / 2 > x1 or cy + h / 2 < y0 or cy - h / 2 > y1
 
 
 def validate_bank(bank) -> list[Issue]:

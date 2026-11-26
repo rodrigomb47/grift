@@ -1,0 +1,17 @@
+// SHARED HUMANOID LIBRARY.  Contract: poses "guard" and "lean_fwd"; bones ik_foot_r (front foot) and
+// ik_foot_l (back foot).  A step IN PLACE: the body leans and drives forward, the front foot lifts and
+// re-plants, then the back foot follows.  INFERRED: the engine moves the fighter itself during
+// step_forward/step_back (INTEGRATION 5.3); if it does not, give the feet real travel here.
+{
+  "frames": 14,
+  "poses": [
+    [0,  "guard",    "sine_inout"],
+    [5,  "lean_fwd", "sine_inout"],
+    [14, "guard"]
+  ],
+  "tracks": {
+    "ik_foot_r": { "y": [[0, 0, "sine_out"], [3, -20, "quad_in"], [6, 0]], "rot": [[0, 0], [3, -10], [6, 0]] },
+    "ik_foot_l": { "y": [[5, 0, "sine_out"], [8, -16, "quad_in"], [11, 0]], "rot": [[5, 0], [8, 14], [11, 0]] }
+  },
+  "events": { "sfx_step": [6, 11] }
+}

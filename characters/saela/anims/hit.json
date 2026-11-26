@@ -1,0 +1,38 @@
+// hit: reaction peak at frame 3 (cubic_out), a short hold, recovery to guard by 22.  The front foot hops
+// back 12 units (lifted 10, frames 0-3); the back foot stays pinned; in the recovery the front foot
+// steps forward again with a small lift (12-16).  Whole-body red flash for 7 frames, in the "flash"
+// track group so an export can drop it if the engine already flashes damaged fighters (INFERRED).
+// Exported as hit_mid (0-7, the flinch) and hit_mid_pst_idle (8-23, the recovery), so an engine that
+// plays hit_mid then hit_mid_pst_idle gets each half once.
+{
+  "frames": 24,
+  "poses": [
+    [0,  "guard",         "cubic_out"],
+    [3,  "recoil",        "sine_inout"],
+    [7,  "recoil",        "cubic_inout"],
+    [12, "recoil_settle", "sine_inout"],
+    [16, "guard",         "sine_inout"],
+    [22, "guard"]
+  ],
+  "tracks": {
+    "hips":        { "x": [[3, 0, "sine_inout"], [7, -3, "cubic_inout"], [22, 0]] },
+    "head":        { "rot": [[0, 0], [2, -6, "cubic_out"], [5, 3, "sine_inout"], [10, 0]] },
+    "ik_foot_r":   { "y": [[0, 0, "sine_out"], [1.5, -10, "quad_in"], [3, 0], [12, 0, "sine_out"], [14, -12, "quad_in"], [16, 0]] },
+    "eyes":        { "frame": [[0, "open"], [2, "hurt"], [12, "wide"], [16, "open"]] },
+    "brows":       { "frame": [[0, "neutral"], [2, "knit"], [12, "raised"], [16, "neutral"]] },
+    "mouth":       { "frame": [[0, "neutral"], [2, "hurt"], [12, "grit"], [18, "neutral"]] },
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [3, -20, "sine_inout"], [8, 12, "sine_inout"], [13, -5, "sine_inout"], [20, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [5, -24, "sine_inout"], [10, 15, "sine_inout"], [15, -6, "sine_inout"], [22, 0]] },
+    "ahoge":       { "rot": [[0, 0, "cubic_out"], [3, 24, "sine_inout"], [7, -14, "sine_inout"], [11, 6, "sine_inout"], [16, 0]] },
+    "side_lock":   { "rot": [[0, 0, "cubic_out"], [3, 10, "sine_inout"], [8, -6, "sine_inout"], [14, 0]] },
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [4, -14, "sine_inout"], [10, 10, "sine_inout"], [16, -4, "sine_inout"], [22, 0]] },
+    "sash_2":      { "rot": [[0, 0, "sine_inout"], [6, -18, "sine_inout"], [12, 12, "sine_inout"], [18, -5, "sine_inout"], [23, 0]] },
+    "*":           { "add": [[0, [0.42, 0.06, 0.04, 0]], [2, [0.28, 0.03, 0.02, 0]], [7, [0, 0, 0, 0]]] }
+  },
+  "track_groups": { "flash": ["*.add"] },
+  "events": { "impact": 0, "sfx_impact": 0, "sfx_step": 16 },
+  "segments": {
+    "hit_mid":          [0, 8],
+    "hit_mid_pst_idle": [8, 24]
+  }
+}

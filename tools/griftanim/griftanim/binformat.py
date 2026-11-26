@@ -401,7 +401,8 @@ class Element:
     ``mult``/``add`` are the colour transform in **R,G,B,A** order on 0..1
     (stored as A,B,G,R in the file).  ``tz`` is written as the element's index
     when ``None`` (Klei data always has tz == index).
-    Element 0 of a frame is the front-most (INFERRED, FORMAT.md 5.2).
+    Element 0 of a frame is the front-most by default (INFERRED, FORMAT.md 5.2; the
+    ``element_order`` options of the baker and renderer flip this for testing).
     """
     symbol: str
     symbol_frame: int = 0
@@ -415,13 +416,20 @@ class Element:
     def has_colour(self) -> bool:
         return not (_same_f32(self.mult, IDENTITY_MULT) and _same_f32(self.add, IDENTITY_ADD))
 
-    def to_dict(self) -> dict:
+    def tz_is_index(self, index: int) -> bool:
+        """True when the stored ``tz`` is what the writer would emit anyway (``None`` or == index)."""
+        return self.tz is None or _F32.pack(self.tz) == _F32.pack(float(index))
+
+    def to_dict(self, index: int | None = None) -> dict:
+        """JSON form.  ``tz`` is left out when it equals ``index`` (the normal case: Klei data always
+        has tz == index), so reordering elements in an unpacked ``anim.json`` cannot leave a stale
+        tz behind; a non-standard tz is kept so the round trip stays lossless."""
         d = {"symbol": self.symbol, "frame": self.symbol_frame, "layer": self.layer,
              "matrix": list(self.matrix)}
         if self.has_colour:
             d["mult"] = list(self.mult)
             d["add"] = list(self.add)
-        if self.tz is not None:
+        if self.tz is not None and (index is None or not self.tz_is_index(index)):
             d["tz"] = self.tz
         return d
 
@@ -443,8 +451,8 @@ class AnimFrame:
     elements: list[Element] = field(default_factory=list)
     bbox: tuple[float, float, float, float] | None = None
 
-    def to_dict(self) -> dict:
-        d = {"elements": [e.to_dict() for e in self.elements]}
+    def to_dict(self, keep_tz: bool = False) -> dict:
+        d = {"elements": [e.to_dict(None if keep_tz else i) for i, e in enumerate(self.elements)]}
         if self.bbox is not None:
             d["bbox"] = list(self.bbox)
         return d
@@ -474,9 +482,9 @@ class Anim:
             raise IndexError(f"anim {self.name!r} has no frames")
         return self.frames[max(0, min(k, len(self.frames) - 1))]
 
-    def to_dict(self) -> dict:
+    def to_dict(self, keep_tz: bool = False) -> dict:
         return {"name": self.name, "root_symbol": self.root_symbol, "frame_rate": self.frame_rate,
-                "looping": self.looping, "frames": [f.to_dict() for f in self.frames]}
+                "looping": self.looping, "frames": [f.to_dict(keep_tz) for f in self.frames]}
 
     @classmethod
     def from_dict(cls, d: dict) -> "Anim":
@@ -597,9 +605,9 @@ class AnimFile:
         return b"".join(out)
 
     # ---- JSON-friendly dict (lossless)
-    def to_dict(self) -> dict:
+    def to_dict(self, keep_tz: bool = False) -> dict:
         d = {"format": "griftanim.anim/1", "version": self.version,
-             "anims": [a.to_dict() for a in self.anims]}
+             "anims": [a.to_dict(keep_tz) for a in self.anims]}
         if self.string_table is not None:
             d["string_table"] = [["0x%08X" % h, s] for h, s in self.string_table]
         return d

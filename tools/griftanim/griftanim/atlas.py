@@ -9,6 +9,10 @@ Pipeline per part frame (see docs/pipeline/AUTHORING.md, section "Parts"):
 2. **Trim** to the visible pixels (alpha > ``alpha_threshold``) and **pad** with ``pad`` (default 4)
    fully transparent pixels on every side - Klei's convention (FORMAT.md 4.3, TEX.md 10).  The 4 px pad
    also keeps every 4x4 DXT block that touches a part's ink inside that part's rectangle.
+   Optional **paper grain** (``atlas.grain`` or a part's ``grain``; ART_STYLE 4): fills are multiplied
+   by ``1 + n``, n = fine noise (blurred over ~1 px) + low-frequency blotches, seeded by the part name
+   and frame so packs are deterministic.  Black lines stay black (0 x anything); glow-channel parts and
+   fully transparent pixels get none.
 3. Optional **bleed**: copy edge colours into the transparent pad (alpha stays 0) to avoid dark fringes
    under bilinear filtering.  Off by default: the shipped samples have RGB = 0 where alpha = 0 and
    our black outlines make fringes invisible.
@@ -206,6 +210,37 @@ def _bleed(arr: np.ndarray, n: int) -> np.ndarray:
     return out
 
 
+def _grain_noise(h: int, w: int, seed: int, texel: float) -> np.ndarray:
+    """Unit-variance mottled noise: 0.6 x fine (~1 texel blur) + 0.4 x blotches (~40 units across)."""
+    rng = np.random.default_rng(seed)
+    fine = rng.standard_normal((h + 2, w + 2))
+    fine = (fine[:-2, :-2] + fine[1:-1, :-2] + fine[2:, :-2] + fine[:-2, 1:-1] + 2 * fine[1:-1, 1:-1]
+            + fine[2:, 1:-1] + fine[:-2, 2:] + fine[1:-1, 2:] + fine[2:, 2:]) / 10.0
+    fine /= max(fine.std(), 1e-9)
+    cell = max(4, int(round(40 * texel)))                 # blotch size in texels
+    gh, gw = h // cell + 3, w // cell + 3
+    g = rng.standard_normal((gh, gw)).astype(np.float32)
+    big = np.asarray(Image.fromarray(g, "F").resize((gw * cell, gh * cell), Image.Resampling.BICUBIC))
+    oy, ox = int(rng.integers(0, cell)), int(rng.integers(0, cell))
+    blot = big[oy:oy + h, ox:ox + w].astype(np.float64)
+    blot /= max(blot.std(), 1e-9)
+    return 0.6 * fine + 0.4 * blot
+
+
+def apply_grain(arr: np.ndarray, amount: float, seed_text: str, texel: float = 1.0) -> np.ndarray:
+    """Multiply RGB by 1 + n with std(n) = ``amount`` / 128, where alpha > 0 (ART_STYLE 4).
+    ``amount`` is roughly the 8-bit luminance std produced on a mid-grey fill."""
+    if amount <= 0 or arr.size == 0:
+        return arr
+    seed = int(hashlib.sha256(seed_text.encode()).hexdigest()[:8], 16)
+    n = _grain_noise(arr.shape[0], arr.shape[1], seed, texel) * (amount / 128.0)
+    out = arr.copy()
+    rgb = out[..., :3].astype(np.float64) * (1.0 + n[..., None])
+    vis = out[..., 3] > 0
+    out[..., :3] = np.where(vis[..., None], np.clip(np.rint(rgb), 0, 255), out[..., :3]).astype(np.uint8)
+    return out
+
+
 def rasterize_frame(char: Character, part: Part, index: int) -> Raster:
     fr: PartFrame = part.frames[index]
     key = (part.name, index)
@@ -234,6 +269,9 @@ def rasterize_frame(char: Character, part: Part, index: int) -> Raster:
             kx = ky = 1.0
     if opts["alpha_threshold"]:
         arr[arr[..., 3] <= opts["alpha_threshold"]] = 0
+    grain = opts.get("grain", 0.0) if part.grain is None else part.grain
+    if grain > 0 and part.channel != "glow":
+        arr = apply_grain(arr, grain, f"{part.name}/{fr.name}", k)
     alpha = arr[..., 3]
     ys, xs = np.nonzero(alpha)
     label = f"part {part.name!r} frame {fr.name!r} ({fr.src_label})"
@@ -258,7 +296,7 @@ def rasterize_frame(char: Character, part: Part, index: int) -> Raster:
         out[out[..., 3] == 0, :3] = 0
     pivot = (px - x0 + pad, py - y0 + pad)
     w, h = out.shape[1], out.shape[0]
-    if not (-w <= pivot[0] <= 2 * w and -h <= pivot[1] <= 2 * h):
+    if not part.fighter_space and not (-w <= pivot[0] <= 2 * w and -h <= pivot[1] <= 2 * h):
         warnings.append(f"{label}: pivot is far outside the drawing ({pivot[0]:.0f}, {pivot[1]:.0f} px in a "
                         f"{w}x{h} image) - check the pivot coordinates")
     return Raster(key, out, pivot, td, fr.src_label, warnings)

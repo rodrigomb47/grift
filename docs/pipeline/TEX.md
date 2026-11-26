@@ -149,8 +149,16 @@ All three zip entries are Deflate-compressed.
 ## 7. Mipmaps
 
 Neither sample has mipmaps (count 1, no MIPMAPCOUNT flag, payload exactly one level) **[C-data]**.
-We emit none. If in-game characters drawn at small combat scale shimmer or alias on thin lines, test a mipmapped variant (T5):
+We emit none by default. If in-game characters drawn at small combat scale shimmer or alias on thin lines, test a mipmapped variant (T5):
 flags `|= 0x20000`, `dwCaps |= 0x400008` (COMPLEX|MIPMAP), with each level appended. Whether the engine uses extra levels is unknown **[I]**.
+
+**Implemented (r5), off by default:** `"export": {"mips": 0}` in character.json (0 = full chain down to 4 px,
+N = N levels) or `KTex.from_image(..., mips=N)`. Levels are 2x2 box-filtered in premultiplied alpha and each
+is DXT5-encoded; the header gets MIPMAPCOUNT and COMPLEX|MIPMAP; `decode()` still reads level 0. For T5,
+pack the same character twice (e.g. `-o out/saela_mip.zip` after setting `mips: 0`) and compare at combat zoom.
+Context: Saela's body art is 2 texels per build unit (Klei's Drusk is 1), so at roughly 0.5 screen px per unit
+a single-level atlas is minified ~4x; if that shimmers, either ship mips (if T5 shows they are read) or drop the
+combat build to `texture_scale` 1–1.5 and keep the dense art for the dialog build (`characters/saela_dialog`).
 
 ## 8. Size constraints
 
@@ -253,7 +261,7 @@ def ktex_bytes(w, h, bc3_blocks: bytes) -> bytes:
 | T2 | Same atlas as uncompressed BGRA DDS (`DDPF_RGB|ALPHAPIXELS`, 32 bpp, masks R=0xFF0000 G=0xFF00 B=0xFF A=0xFF000000) | lossless path possible? |
 | T3 | Soft radial glow, straight alpha vs premultiplied, over a bright background | blend mode; halo or dark fringe |
 | T4 | Material named `atlas0.png` holding a PNG inside the zip | skip DXT entirely? |
-| T5 | Mipmapped DXT5 vs single level at combat zoom | shimmer on thin lines |
+| T5 | Mipmapped DXT5 (`export.mips: 0`) vs single level at combat zoom | shimmer on thin lines; whether the engine reads extra levels |
 | T6 | KTEX header dims deliberately different from DDS | confirms the hesh observation |
 | T7 | Atlas 4096 wide vs 4100 wide | upper limit |
 

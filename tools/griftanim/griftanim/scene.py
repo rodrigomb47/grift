@@ -7,8 +7,10 @@ Implements the reference rendering model of docs/pipeline/FORMAT.md section 6:
   ``M_world = M_parent @ M_element``;
 * a build frame is a rectangle centred on ``(x, y)`` of size ``(w, h)`` in
   symbol space; its corners are transformed by ``M_world``;
-* element 0 of a frame is the front-most (INFERRED), so items are emitted
-  back-to-front by walking the element list in reverse;
+* element 0 of a frame is the front-most (INFERRED, ``element_order="front_first"``, the
+  default), so items are emitted back-to-front by walking the element list in reverse;
+  ``element_order="back_first"`` walks it forwards (the opposite convention, kept switchable
+  until an in-game test or a proven humanoid bank settles it, FORMAT.md 5.2);
 * an element whose symbol is not a build symbol but names an anim in the same
   file instances that anim (nested anims, CONFIRMED in the bog sample) at frame
   ``symbol_frame`` (clamped), composing matrix and colour (colour composition
@@ -25,9 +27,33 @@ from .binformat import AnimFile, Anim, Build, BuildFrame, BuildSymbol, Element
 from .hashing import name_hash
 
 __all__ = ["DrawItem", "Scene", "ColourXform", "element_matrix", "quad_corners",
-           "frame_bounds", "compute_bboxes"]
+           "frame_bounds", "compute_bboxes", "ELEMENT_ORDERS", "check_element_order",
+           "frame_fingerprint"]
 
 MAX_NESTING = 8
+
+#: ``front_first``: element 0 is drawn last (in front) - our default, INFERRED (FORMAT.md 5.2).
+#: ``back_first``: element 0 is drawn first (at the back).
+ELEMENT_ORDERS = ("front_first", "back_first")
+
+
+def check_element_order(order: str) -> str:
+    if order not in ELEMENT_ORDERS:
+        raise ValueError(f"element_order must be one of {ELEMENT_ORDERS}, got {order!r}")
+    return order
+
+
+def frame_fingerprint(frame) -> str:
+    """Short content hash of an anim frame's element list (names, frames, matrices, colours as f32;
+    NOT the bbox and NOT tz).  ``unpack`` stores it per frame so ``pack`` can tell which frames were
+    edited and must get a fresh bbox and tz."""
+    import hashlib
+    import struct
+    h = hashlib.sha1()
+    for e in frame.elements:
+        h.update(e.symbol.encode("utf-8") + b"\0" + e.layer.encode("utf-8") + b"\0")
+        h.update(struct.pack("<I14f", e.symbol_frame & 0xFFFFFFFF, *e.matrix, *e.mult, *e.add))
+    return h.hexdigest()[:16]
 
 
 @dataclass(frozen=True)
@@ -87,8 +113,10 @@ class Scene:
     anims: AnimFile
     build: Build | None
     warnings: list[str] = field(default_factory=list)
+    element_order: str = "front_first"
 
     def __post_init__(self):
+        check_element_order(self.element_order)
         self._symbols = self.build.symbol_map() if self.build else {}
         self._anims = self.anims.anim_by_hash()
         self._warned: set[str] = set()
@@ -119,7 +147,9 @@ class Scene:
         if not anim.frames:
             return
         frame = anim.frame(k)
-        for e in reversed(frame.elements):            # element 0 = front -> drawn last
+        # emit back to front: front_first -> element 0 is drawn last; back_first -> drawn first
+        seq = reversed(frame.elements) if self.element_order == "front_first" else frame.elements
+        for e in seq:
             Me = M @ element_matrix(e)
             Ce = ColourXform.of(e).then(C)
             h = name_hash(e.symbol)
@@ -178,7 +208,8 @@ def frame_bounds(scene: Scene, anim: Anim, k: int, inset: float = 0.0
 def compute_bboxes(anims: AnimFile, build: Build | None, inset: float = 0.0,
                    overwrite: bool = False) -> int:
     """Fill ``AnimFrame.bbox`` for frames where it is ``None`` (or all frames if
-    ``overwrite``).  Returns the number of frames updated."""
+    ``overwrite``).  Returns the number of frames updated.  The union of quads does not depend on
+    the draw order, so there is no ``element_order`` argument."""
     scene = Scene(anims, build)
     n = 0
     for a in anims.anims:

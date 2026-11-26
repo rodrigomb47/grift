@@ -105,6 +105,22 @@ def main():
         f'<text x="34" y="60" {FONT} font-size="11" text-anchor="middle">head</text>',
         ring(42, 72)])))
     pivots["head"] = (42, 72)
+    # ponytail: two tapered segments for secondary motion (optional hair bones, AUTHORING.md 12/15);
+    # pivot at the top cap centre, hanging down like a limb, "+" where the next segment attaches
+    (OUT / "hair_tail_1.svg").write_text(svg(38, 92, "\n".join([
+        '<path d="M7 14 A12 12 0 0 1 31 14 C34 34 28 56 26 72 A7 7 0 0 1 12 72 C10 56 4 34 7 14 Z" '
+        'fill="#7a3b1e" stroke="#000" stroke-width="3" stroke-linejoin="round"/>',
+        f'<text x="19" y="44" {FONT} font-size="8" text-anchor="middle" fill="#fff" '
+        f'transform="rotate(90 19 44)">tail_1</text>',
+        ring(19, 14), plus(19, 72)])))
+    pivots["hair_tail_1"] = (19, 14)
+    (OUT / "hair_tail_2.svg").write_text(svg(30, 74, "\n".join([
+        '<path d="M7 10 A8 8 0 0 1 23 10 C26 30 20 48 15 66 C10 48 4 30 7 10 Z" '
+        'fill="#6a3218" stroke="#000" stroke-width="3" stroke-linejoin="round"/>',
+        f'<text x="15" y="34" {FONT} font-size="7" text-anchor="middle" fill="#fff" '
+        f'transform="rotate(90 15 34)">tail_2</text>',
+        ring(15, 10)])))
+    pivots["hair_tail_2"] = (15, 10)
     # eye frames: pivot at the eye centre
     eyes = {
         "open": '<ellipse cx="12" cy="10" rx="8" ry="6" fill="#fff" stroke="#000" stroke-width="2"/>'

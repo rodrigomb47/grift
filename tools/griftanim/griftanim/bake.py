@@ -10,7 +10,11 @@ Conventions (same as :mod:`griftanim.scene` / FORMAT.md 5.4, validated on the re
 * a slot's matrix is ``world(bone) . T(slot.pos) . R(slot.rot) . S(slot.scale)`` and the part's
   pivot sits at the slot origin, so the slot matrix *is* the element matrix (after converting the
   translation from rig units to build units with ``character.scale``);
-* elements are emitted front to back (element 0 = front-most, FORMAT.md 5.2 INFERRED);
+* elements are emitted front to back (element 0 = front-most, FORMAT.md 5.2 INFERRED) with the
+  default ``export.element_order = "front_first"``; ``"back_first"`` writes each frame's list
+  reversed (tz is always the element index), for the in-game draw-order test;
+* an anim with ``segments`` is baked once and exported as one anim per segment (frame ranges),
+  so ``X_pre`` / ``X`` / ``X_pst`` come from one continuous action;
 * anim frame ``k`` samples the keyframes at time ``k`` (in frames).
 
 Track layering: an anim's pose keys (``"poses": [[t, "pose"], ...]``) generate one track per channel
@@ -28,8 +32,8 @@ from .binformat import Anim, AnimFile, AnimFrame, Element
 from .character import AnimDef, Character, IKConstraint, Key, Track
 from .easing import STEP
 
-__all__ = ["Affine", "IDENTITY", "mul", "apply", "Rig", "SlotState", "RigPose", "bake_anims",
-           "anim_metadata", "sample_track"]
+__all__ = ["Affine", "IDENTITY", "mul", "apply", "invert", "Rig", "SlotState", "RigPose", "bake_anims",
+           "anim_metadata", "sample_track", "pose_anim", "solve_local_delta"]
 
 Affine = tuple  # (a, b, c, d, tx, ty)
 IDENTITY: Affine = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -341,6 +345,44 @@ def _wrap(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 
+def invert(m: Affine) -> Affine:
+    a, b, c, d, tx, ty = m
+    det_ = a * d - b * c
+    if abs(det_) < 1e-12:
+        raise ValueError("matrix is not invertible (zero scale)")
+    ia, ib, ic, id_ = d / det_, -b / det_, -c / det_, a / det_
+    return (ia, ib, ic, id_, -(ia * tx + ic * ty), -(ib * tx + id_ * ty))
+
+
+def pose_anim(char: Character, pose: str) -> AnimDef:
+    """A one-frame anim that keys ``pose`` (``"rest"`` or a pose name): evaluate a pose on its own."""
+    if pose != "rest" and pose not in char.poses:
+        raise KeyError(f"no pose {pose!r}; have {['rest'] + list(char.poses)}")
+    a = AnimDef(f"__pose__{pose}", 1, pose_keys=[Key(0.0, pose)])
+    a.ik_enabled = {ik.name: True for ik in char.ik}
+    return a
+
+
+def solve_local_delta(char: Character, pose: RigPose, bone: str, x: float, y: float,
+                      rot: float | None = None) -> dict:
+    """Pose/track values that put ``bone``'s origin at world ``(x, y)`` (rig units) and, if given,
+    its local +x axis at world angle ``rot`` (degrees, + = clockwise), given the parent's placement in
+    ``pose``.  Returns ``{"pos": [dx, dy], "rot": drot}``: DELTAS from the bone's rest values, i.e.
+    exactly what to write in a pose.  Typical use: a prop that leaves the hand (the weapon helper
+    bone), a hand or foot that must touch something.  Caveats: other keyed values on the same bone
+    add on top; bones driven by IK are overridden; ``drot`` +-360 changes the swing direction (9.3)."""
+    b = char.bone(bone)
+    parent = IDENTITY if b.parent is None else pose.bones[b.parent]
+    inv = invert(parent)
+    lx, ly = apply(inv, x, y)
+    out = {"pos": [lx - b.pos[0], ly - b.pos[1]]}
+    if rot is not None:
+        r = math.radians(rot)
+        dx, dy = inv[0] * math.cos(r) + inv[2] * math.sin(r), inv[1] * math.cos(r) + inv[3] * math.sin(r)
+        out["rot"] = math.degrees(_wrap(math.atan2(dy, dx) - math.radians(b.rot)))
+    return out
+
+
 def _colour_apply(channel: str, v, mult: list, add: list) -> None:
     if channel == "alpha":
         mult[3] *= v
@@ -361,16 +403,20 @@ def element_matrix(char: Character, m: Affine) -> tuple[float, ...]:
 
 
 def bake_anim(rig: Rig, anim: AnimDef, blank: set[tuple[str, int]] | None = None) -> Anim:
+    """All frames of ``anim`` as one :class:`Anim` (segments are sliced by :func:`bake_anims`)."""
     char = rig.char
+    back_first = char.export.get("element_order", "front_first") == "back_first"
     frames = []
     for k in range(anim.frames):
         pose = rig.evaluate(anim, float(k))
         els = []
-        for st in pose.slots:
+        for st in pose.slots:                     # front to back
             if blank and (st.part, st.frame) in blank:
                 continue
             els.append(Element(st.part, st.frame, st.name, element_matrix(char, st.matrix),
                                tuple(st.mult), tuple(st.add)))
+        if back_first:
+            els.reverse()                         # tz stays None -> written as the new index
         frames.append(AnimFrame(els))
     looping = 1 if (anim.loop and char.export.get("write_loop_flag")) else 0
     return Anim(anim.name, frames, char.export.get("root_symbol", "character"), float(anim.fps), looping)
@@ -378,30 +424,55 @@ def bake_anim(rig: Rig, anim: AnimDef, blank: set[tuple[str, int]] | None = None
 
 def bake_anims(char: Character, rig: Rig | None = None,
                blank: set[tuple[str, int]] | None = None) -> AnimFile:
-    """Bake every anim (and alias) of ``char`` into an :class:`AnimFile`.  ``blank`` = (part, frame)
-    keys whose build frame is blank; their elements are omitted."""
+    """Bake every anim (segments and aliases included) of ``char`` into an :class:`AnimFile`.
+    ``blank`` = (part, frame) keys whose build frame is blank; their elements are omitted."""
     rig = rig or Rig(char)
     out = []
     for a in char.anims.values():
         baked = bake_anim(rig, a, blank)
-        out.append(baked)
-        for alias in a.aliases:
-            out.append(Anim(alias, [AnimFrame(list(f.elements)) for f in baked.frames],
-                            baked.root_symbol, baked.frame_rate, baked.looping))
+        for name, start, end, seg in a.exported():
+            loop = seg.loop if seg is not None else a.loop
+            looping = 1 if (loop and char.export.get("write_loop_flag")) else 0
+            frames = baked.frames[start:end]
+            out.append(Anim(name, frames, baked.root_symbol, baked.frame_rate, looping))
+            for alias in (seg.aliases if seg is not None else a.aliases):
+                out.append(Anim(alias, [AnimFrame(list(f.elements)) for f in frames],
+                                baked.root_symbol, baked.frame_rate, looping))
     return AnimFile(out)
 
 
 def anim_metadata(char: Character) -> dict[str, Any]:
-    """Data the format cannot carry (events, loop intent), for the mod's Lua.  See AUTHORING.md."""
+    """Data the format cannot carry (events, sound cues, FX spawns, loop intent, segments), for the
+    mod's Lua.  Event frames are 0-based frames of the EXPORTED anim (rebased for segments).
+    See AUTHORING.md 9.4 and 14."""
     anims = {}
     for a in char.anims.values():
-        ev: dict[str, list[int]] = {}
-        for f, n in a.events:
-            ev.setdefault(n, []).append(f)
-        info = {"frames": a.frames, "fps": a.fps, "seconds": round(a.frames / a.fps, 4),
-                "loop": a.loop, "events": ev}
-        anims[a.name] = info
-        for al in a.aliases:
-            anims[al] = {**info, "alias_of": a.name}
-    return {"format": "griftanim.anim_meta/1", "character": char.id, "build_name": char.build_name,
-            "anims": anims}
+        for name, start, end, seg in a.exported():
+            ev: dict[str, list[int]] = {}
+            sfx: dict[str, list[int]] = {}
+            for f, n in a.events:
+                if start <= f < end:
+                    (sfx if n.startswith("sfx_") else ev).setdefault(n, []).append(f - start)
+            spawn = [{"frame": f - start, "bank": b, "anim": an, "place": pl}
+                     for f, b, an, pl in a.spawns if start <= f < end]
+            n_frames = end - start
+            loop = seg.loop if seg is not None else a.loop
+            info = {"frames": n_frames, "fps": a.fps, "seconds": round(n_frames / a.fps, 4),
+                    "loop": loop, "events": ev}
+            if sfx:
+                info["sounds"] = sfx
+            if spawn:
+                info["spawn"] = spawn
+            if seg is not None:
+                info["segment_of"] = a.name
+                info["source_frames"] = [start, end]
+            anims[name] = info
+            for al in (seg.aliases if seg is not None else a.aliases):
+                anims[al] = {**info, "alias_of": name}
+    meta = {"format": "griftanim.anim_meta/1", "character": char.id, "build_name": char.build_name,
+            "element_order": char.export.get("element_order", "front_first"), "anims": anims}
+    if char.sounds:
+        meta["sound_events"] = dict(char.sounds)
+    if char.fight:
+        meta["fight_data"] = dict(char.fight)
+    return meta

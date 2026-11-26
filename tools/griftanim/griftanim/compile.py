@@ -32,7 +32,7 @@ from .atlas import AtlasResult, Raster, atlas_preview, build_atlas, make_build, 
 from .bake import Rig, anim_metadata, bake_anims
 from .binformat import AnimFile, Build
 from .character import Character, load_character
-from .preview import SourceRenderer, rest_pose_image, write_anim_previews
+from .preview import SourceRenderer, common_scale, preview_names, rest_pose_image, write_anim_previews
 from .render import RenderOptions, Renderer
 from .tex import KTex
 from .validate import Issue, has_errors, validate_bank
@@ -67,6 +67,9 @@ class CompileOptions:
     verify_frames: int | None = 16         # frames per anim to diff (None = all)
     verify_scale: float = 1.0
     force: bool = False                    # write even with validation errors
+    element_order: str | None = None       # override character.json export.element_order
+    build_name: str | None = None          # override character.json build_name (e.g. two test variants)
+    qa: bool = True                        # run the style/motion checks (warnings only)
 
 
 @dataclass
@@ -82,6 +85,7 @@ class CompileResult:
     verify: dict | None = None
     previews: dict = field(default_factory=dict)
     timings: dict = field(default_factory=dict)
+    qa: dict | None = None
 
     @property
     def ok(self) -> bool:
@@ -90,17 +94,18 @@ class CompileResult:
 
 # --------------------------------------------------------------------------
 def profile_issues(char: Character, names: Sequence[str]) -> list[Issue]:
-    prof = PROFILE_NAMES.get(char.profile, PROFILE_NAMES["none"])
     have = set(names)
     out = []
-    miss = [n for n in prof["required"] if n not in have]
-    if miss:
-        out.append(Issue("warning", f"profile {char.profile}",
-                         f"missing anims the engine probably requests (INTEGRATION.md 5.3, INFERRED): "
-                         f"{', '.join(miss)}  (add them or use 'aliases')"))
-    rec = [n for n in prof["recommended"] if n not in have]
-    if rec:
-        out.append(Issue("info", f"profile {char.profile}", f"optional anims not present: {', '.join(rec)}"))
+    for pname in char.profiles:
+        prof = PROFILE_NAMES.get(pname, PROFILE_NAMES["none"])
+        miss = [n for n in prof["required"] if n not in have]
+        if miss:
+            out.append(Issue("warning", f"profile {pname}",
+                             f"missing anims the engine probably requests (INTEGRATION.md 5.3, INFERRED): "
+                             f"{', '.join(miss)}  (add them, use 'aliases'/'segments', or remap in Lua)"))
+        rec = [n for n in prof["recommended"] if n not in have]
+        if rec:
+            out.append(Issue("info", f"profile {pname}", f"optional anims not present: {', '.join(rec)}"))
     return out
 
 
@@ -115,7 +120,9 @@ def build_bank(char: Character, encoder: str = "auto", fmt: str = "dxt5"
     blank = {k for k, r in rasters.items() if r.blank}
     anims = bake_anims(char, rig, blank)
     keep_rgb = a["bleed"] > 0
-    textures = {name: KTex.from_image(page, fmt=fmt, encoder=encoder, zero_transparent_rgb=not keep_rgb)
+    mips = int(char.export.get("mips", 1))
+    textures = {name: KTex.from_image(page, fmt=fmt, encoder=encoder, zero_transparent_rgb=not keep_rgb,
+                                      mips=mips)
                 for name, page in zip(atlas.materials, atlas.pages)}
     bank = AnimBank(build=build, anims=anims, textures=textures, source=str(char.root))
     return bank, atlas, rig, rasters
@@ -135,6 +142,8 @@ def lua_table(meta: dict) -> str:
 
     def val(v, ind):
         pad = "    " * ind
+        if v is None:
+            return "nil"
         if isinstance(v, bool):
             return "true" if v else "false"
         if isinstance(v, (int, float)):
@@ -198,9 +207,10 @@ def verify_bank(zip_path: Path, char: Character, rasters: dict[tuple[str, int], 
     issues = validate_bank(bank)
     rep["validation_errors"] = [str(i) for i in issues if i.level == "error"]
     rep["checks"]["no_validation_errors"] = not rep["validation_errors"]
-    names = [a.name for a in char.anims.values()]
+    names = preview_names(char)
     rep["checks"]["all_anims_present"] = all(bank.anims.anim(n) is not None for n in char.export_names())
-    zr = Renderer(bank)
+    rep["element_order"] = char.element_order
+    zr = Renderer(bank, element_order=char.element_order)
     sr = SourceRenderer(char, rasters, rig)
     opts = RenderOptions(scale=scale, background=(128, 128, 128), ground=False, origin=False, label=False,
                          margin=8)
@@ -254,6 +264,11 @@ def compile_character(src, out_zip=None, opts: CompileOptions | None = None, log
     opts = opts or CompileOptions()
     t0 = time.time()
     char = load_character(src)
+    if opts.element_order:
+        from .scene import check_element_order
+        char.export["element_order"] = check_element_order(opts.element_order)
+    if opts.build_name:
+        char.build_name = opts.build_name
     timings = {"load": time.time() - t0}
     t = time.time()
     bank, atlas, rig, rasters = build_bank(char, opts.encoder, opts.fmt)
@@ -263,6 +278,12 @@ def compile_character(src, out_zip=None, opts: CompileOptions | None = None, log
     from .scene import compute_bboxes
     compute_bboxes(bank.anims, bank.build, inset=_bbox_inset(char))
     res.issues = validate_bank(bank) + profile_issues(char, bank.anims.names)
+    if opts.qa:
+        t = time.time()
+        from .qa import run_qa
+        q_issues, res.qa = run_qa(char, rasters, rig)
+        res.issues += q_issues
+        timings["qa"] = time.time() - t
     if has_errors(res.issues) and not opts.force:
         return res
     if out_zip is not None:
@@ -280,10 +301,23 @@ def compile_character(src, out_zip=None, opts: CompileOptions | None = None, log
         pdir.mkdir(parents=True, exist_ok=True)
         _clean_preview_dir(pdir)
         shown = AnimBank.load(res.zip_path) if res.zip_path else bank
-        zr = Renderer(shown)
-        res.previews["anims"] = write_anim_previews(zr, char, pdir, list(char.anims), opts.preview_max_h,
-                                                    opts.preview_max_w, opts.gif_max_bytes)
+        zr = Renderer(shown, element_order=char.element_order)
+        names = preview_names(char)
+        scale = common_scale(zr, names, RenderOptions(max_size=max(opts.preview_max_w, opts.preview_max_h)),
+                             opts.preview_max_w, opts.preview_max_h)
+        res.previews["anims"] = write_anim_previews(zr, char, pdir, names, opts.preview_max_h,
+                                                    opts.preview_max_w, opts.gif_max_bytes, scale=scale)
         sr = SourceRenderer(char, rasters, rig)
+        whole = [a.name + "@all" for a in char.anims.values() if a.segments]
+        if whole:                     # the full action of segmented anims, from the source rig
+            res.previews["actions"] = write_anim_previews(sr, char, pdir, whole, opts.preview_max_h,
+                                                          opts.preview_max_w, opts.gif_max_bytes, scale=scale)
+        if any(a.spawns for a in char.anims.values()):       # body + FX-bank composites
+            from .preview import write_fx_composites
+            zdir = res.zip_path.parent if res.zip_path else Path("out")
+            banks = {b for a in char.anims.values() for _, b, _, _ in a.spawns}
+            res.previews["fx"] = write_fx_composites(char, sr, {b: zdir / f"{b}.zip" for b in banks}, pdir,
+                                                     opts.preview_max_h, opts.preview_max_w, opts.gif_max_bytes)
         p = pdir / "rest_pose.png"
         rest_pose_image(sr, opts.preview_max_w, opts.preview_max_h).save(p)
         res.previews["rest_pose"] = str(p)
@@ -302,10 +336,14 @@ def compile_character(src, out_zip=None, opts: CompileOptions | None = None, log
             "unique_images": atlas.unique_images, "parts": len(char.parts),
             "symbol_frames": sum(len(p.frames) for p in char.parts.values()),
             "bones": len(char.bones), "slots": len(char.slots),
+            "element_order": char.element_order, "profiles": char.profiles,
             "anims": {a.name: {"frames": a.frames, "fps": a.fps, "loop": a.loop, "aliases": a.aliases,
-                               "events": a.events} for a in char.anims.values()},
+                               "events": a.events,
+                               "segments": {g.name: [g.start, g.end] for g in a.segments} or None}
+                      for a in char.anims.values()},
+            "exported_anims": char.export_names(),
             "warnings": res.warnings, "issues": [str(i) for i in res.issues if i.level != "info"],
-            "verify": res.verify, "previews": res.previews,
+            "verify": res.verify, "qa": res.qa, "previews": res.previews,
             "timings_s": {k: round(v, 2) for k, v in timings.items()},
         }
         (pdir / "report.json").write_text(json.dumps(report, indent=1, default=str) + "\n")

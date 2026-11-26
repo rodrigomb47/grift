@@ -2,7 +2,7 @@
  "character": "_rigtest",
  "build_name": "griftanim_rigtest",
  "zip": "out/_rigtest.zip",
- "zip_bytes": 81192,
+ "zip_bytes": 98453,
  "texture_format": "dxt5",
  "atlas_pages": [
   [
@@ -10,11 +10,15 @@
    512
   ]
  ],
- "unique_images": 29,
- "parts": 20,
- "symbol_frames": 29,
- "bones": 21,
- "slots": 20,
+ "unique_images": 31,
+ "parts": 22,
+ "symbol_frames": 31,
+ "bones": 24,
+ "slots": 23,
+ "element_order": "front_first",
+ "profiles": [
+  "none"
+ ],
  "anims": {
   "attack": {
    "frames": 36,
@@ -25,14 +29,15 @@
    ],
    "events": [
     [
-     15,
+     16,
      "fx"
     ],
     [
      17,
      "hit"
     ]
-   ]
+   ],
+   "segments": null
   },
   "defeat": {
    "frames": 64,
@@ -46,7 +51,8 @@
      36,
      "collapse"
     ]
-   ]
+   ],
+   "segments": null
   },
   "hit": {
    "frames": 20,
@@ -60,16 +66,27 @@
      0,
      "impact"
     ]
-   ]
+   ],
+   "segments": null
   },
   "idle": {
    "frames": 48,
    "fps": 30.0,
    "loop": true,
    "aliases": [],
-   "events": []
+   "events": [],
+   "segments": null
   }
  },
+ "exported_anims": [
+  "attack",
+  "attack1",
+  "defeat",
+  "death",
+  "hit",
+  "hit_mid",
+  "idle"
+ ],
  "warnings": [],
  "issues": [],
  "verify": {
@@ -84,94 +101,266 @@
    "render_zip_matches_source": true
   },
   "entries": {
-   "anim.bin": 401597,
-   "build.bin": 1959,
+   "anim.bin": 442981,
+   "build.bin": 2117,
    "atlas0.tex": 262281
   },
   "validation_errors": [],
+  "element_order": "front_first",
   "pixel_diff": {
    "attack": {
     "frames_compared": 16,
-    "min_psnr": 44.35,
-    "max_abs": 86.0,
-    "mean_abs": 0.2093,
-    "px_over_16": 11578
+    "min_psnr": 44.4,
+    "max_abs": 87.0,
+    "mean_abs": 0.206,
+    "px_over_16": 11243
    },
    "defeat": {
     "frames_compared": 16,
-    "min_psnr": 45.24,
-    "max_abs": 77.0,
-    "mean_abs": 0.2315,
-    "px_over_16": 10227
+    "min_psnr": 46.5,
+    "max_abs": 85.0,
+    "mean_abs": 0.1557,
+    "px_over_16": 9294
    },
    "hit": {
     "frames_compared": 16,
-    "min_psnr": 42.81,
-    "max_abs": 78.0,
-    "mean_abs": 0.3976,
-    "px_over_16": 10206
+    "min_psnr": 42.91,
+    "max_abs": 89.0,
+    "mean_abs": 0.3812,
+    "px_over_16": 10290
    },
    "idle": {
     "frames_compared": 16,
-    "min_psnr": 41.32,
-    "max_abs": 88.0,
-    "mean_abs": 0.5858,
-    "px_over_16": 11245
+    "min_psnr": 41.8,
+    "max_abs": 86.0,
+    "mean_abs": 0.5344,
+    "px_over_16": 11445
    }
   },
   "pixel_diff_worst": {
    "anim": "idle",
    "frame": 28,
-   "psnr": 41.32206604204363,
-   "max": 60.0
+   "psnr": 41.80412449181108,
+   "max": 61.0
   },
   "pixel_rule": "PSNR >= 32 dB on every compared frame (DXT5 is lossy)",
   "ok": true
+ },
+ "qa": {
+  "style": {
+   "line_core_max_rgb_p25": 0.0,
+   "stroke_median_units": 3.0,
+   "grain_median": 2.6973983046972182e-06,
+   "grain_p90": 2.9176823693806372e-05,
+   "saturation_median": 0.4563106796116505,
+   "accent_hues": 1,
+   "margin_violations": []
+  },
+  "motion": {
+   "figure_height": 467.79999979,
+   "skate": {
+    "attack": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 41.9,
+      "frames": [
+       [
+        17,
+        12.7
+       ],
+       [
+        16,
+        6.5
+       ],
+       [
+        29,
+        4.1
+       ],
+       [
+        30,
+        4.1
+       ],
+       [
+        28,
+        2.9
+       ]
+      ]
+     }
+    },
+    "defeat": {
+     "foot_l": {
+      "total": 168.9,
+      "frames": [
+       [
+        28,
+        46.0
+       ],
+       [
+        27,
+        32.8
+       ],
+       [
+        26,
+        19.7
+       ],
+       [
+        33,
+        13.9
+       ],
+       [
+        30,
+        13.7
+       ]
+      ]
+     },
+     "foot_r": {
+      "total": 120.5,
+      "frames": [
+       [
+        28,
+        33.1
+       ],
+       [
+        27,
+        23.6
+       ],
+       [
+        26,
+        14.2
+       ],
+       [
+        33,
+        10.0
+       ],
+       [
+        30,
+        9.9
+       ]
+      ]
+     }
+    },
+    "hit": {
+     "foot_l": {
+      "total": 28.7,
+      "frames": [
+       [
+        1,
+        5.3
+       ],
+       [
+        2,
+        5.3
+       ],
+       [
+        3,
+        5.3
+       ],
+       [
+        15,
+        2.4
+       ],
+       [
+        16,
+        2.4
+       ]
+      ]
+     },
+     "foot_r": {
+      "total": 28.7,
+      "frames": [
+       [
+        1,
+        5.3
+       ],
+       [
+        2,
+        5.3
+       ],
+       [
+        3,
+        5.3
+       ],
+       [
+        15,
+        2.4
+       ],
+       [
+        16,
+        2.4
+       ]
+      ]
+     }
+    },
+    "idle": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    }
+   },
+   "idle": {
+    "idle": {
+     "head": [
+      5.526126724279102,
+      5.8191908110421195
+     ],
+     "max_slot": "sword",
+     "max_travel": 15.591158339782623
+    }
+   }
+  }
  },
  "previews": {
   "anims": {
    "attack": {
     "frames": 36,
     "size": [
-     404,
-     586
+     442,
+     598
     ],
-    "scale": 0.7469,
+    "scale": 0.7651,
     "gif": "characters/_rigtest/preview/attack.gif",
-    "gif_bytes": 698304,
+    "gif_bytes": 773602,
     "sheet": "characters/_rigtest/preview/attack_sheet.png"
    },
    "defeat": {
     "frames": 64,
     "size": [
-     420,
-     444
+     606,
+     440
     ],
-    "scale": 0.7469,
+    "scale": 0.7651,
     "gif": "characters/_rigtest/preview/defeat.gif",
-    "gif_bytes": 1048433,
+    "gif_bytes": 1088881,
     "sheet": "characters/_rigtest/preview/defeat_sheet.png"
    },
    "hit": {
     "frames": 20,
     "size": [
-     268,
-     430
+     296,
+     438
     ],
-    "scale": 0.7469,
+    "scale": 0.7651,
     "gif": "characters/_rigtest/preview/hit.gif",
-    "gif_bytes": 348277,
+    "gif_bytes": 382151,
     "sheet": "characters/_rigtest/preview/hit_sheet.png"
    },
    "idle": {
     "frames": 48,
     "size": [
-     212,
-     420
+     244,
+     428
     ],
-    "scale": 0.7469,
+    "scale": 0.7651,
     "gif": "characters/_rigtest/preview/idle.gif",
-    "gif_bytes": 811079,
+    "gif_bytes": 894962,
     "sheet": "characters/_rigtest/preview/idle_sheet.png"
    }
   },
@@ -180,9 +369,10 @@
   "atlas0": "characters/_rigtest/preview/atlas0.png"
  },
  "timings_s": {
-  "load": 0.0,
-  "build": 0.34,
-  "verify": 2.73,
-  "previews": 4.35
+  "load": 0.01,
+  "build": 0.44,
+  "qa": 0.21,
+  "verify": 3.52,
+  "previews": 7.04
  }
 }

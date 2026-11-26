@@ -9,6 +9,12 @@ unpack    zip -> editable directory (JSON + atlas PNG + original .tex)
 pack      character source dir (character.json) or unpacked dir -> mod-ready zip;
           for characters also verifies the zip and writes previews to <dir>/preview/
 preview   render a character straight from its source (no zip; fast iteration)
+inspect   numbers for a character pose: bone transforms, slot ink extents (ground contact),
+          and the pose values that put a bone at a wanted world spot (--want)
+reorder   reverse every frame's element list (draw-order test banks)
+order-probe  infer the draw-order convention of a proven bank (face vs head overlaps)
+qa        style + motion checks for a character source
+portrait  600x600 RGBA portrait PNG from a character source
 hash      print Klei name hashes
 """
 from __future__ import annotations
@@ -49,6 +55,16 @@ def _parse_frames(spec: str | None) -> list[int] | None:
     return out
 
 
+def _stored_bounds(an) -> list | None:
+    """[x0, y0, x1, y1] union of the anim's STORED frame bboxes (root space, build units): the quickest
+    way to read a bank's unit height and where its origin sits (feet at y = 0? centred?)."""
+    boxes = [f.bbox for f in an.frames if f.bbox is not None and (f.bbox[2] > 0 or f.bbox[3] > 0)]
+    if not boxes:
+        return None
+    return [round(min(b[0] - b[2] / 2 for b in boxes), 1), round(min(b[1] - b[3] / 2 for b in boxes), 1),
+            round(max(b[0] + b[2] / 2 for b in boxes), 1), round(max(b[1] + b[3] / 2 for b in boxes), 1)]
+
+
 def summarize(bank: AnimBank) -> dict:
     d: dict = {"source": bank.source}
     b = bank.build
@@ -71,7 +87,7 @@ def summarize(bank: AnimBank) -> dict:
              "elements": sum(len(f.elements) for f in an.frames),
              "max_per_frame": max((len(f.elements) for f in an.frames), default=0),
              "symbols": sorted({e.symbol for f in an.frames for e in f.elements}),
-             "nested_child": an.name in nested}
+             "nested_child": an.name in nested, "bounds": _stored_bounds(an)}
             for an in a.anims]
     d["textures"] = {n: t.info() for n, t in bank.textures.items()}
     return d
@@ -98,6 +114,9 @@ def _print_summary(s: dict) -> None:
                   f"frames={a['frames']:4} ({a['seconds']}s) elements={a['elements']:5} "
                   f"max/frame={a['max_per_frame']:2}{tag}")
             print(f"       symbols: {', '.join(a['symbols'])}")
+            if a["bounds"]:
+                x0, y0, x1, y1 = a["bounds"]
+                print(f"       stored bbox bounds: x {x0}..{x1}, y {y0}..{y1} (height {round(y1 - y0, 1)})")
     else:
         print("anim.bin   (absent)")
     for n, t in s["textures"].items():
@@ -151,7 +170,7 @@ def cmd_render(args) -> int:
     if bank.anims is None:
         raise SystemExit("error: bank has no anim.bin")
     build_bank = _load(args.build) if args.build else None
-    r = Renderer(bank, build_bank)
+    r = Renderer(bank, build_bank, element_order=args.element_order)
     opts = RenderOptions(scale=args.scale, max_size=args.max_size, flip=args.flip,
                          background=None if args.transparent else tuple(args.bg),
                          ground=not args.no_ground, origin=not args.no_origin, bbox=args.bbox,
@@ -199,7 +218,12 @@ def _print_compile(res, verbose: bool = False) -> None:
           f"{len(c.bones)} bones, {len(c.slots)} slots, {len(c.anims)} anims; atlas {pages}")
     for a in c.anims.values():
         extra = (f" aliases={a.aliases}" if a.aliases else "") + (f" events={a.events}" if a.events else "")
+        if a.segments:
+            extra += " segments=" + ", ".join(f"{g.name}[{g.start}:{g.end}]" + (f"+{g.aliases}" if g.aliases else "")
+                                              for g in a.segments)
         print(f"  anim {a.name:16} {a.frames:4} frames @ {a.fps:g} fps{' loop' if a.loop else ''}{extra}")
+    if c.element_order != "front_first":
+        print(f"  element order: {c.element_order} (element 0 drawn at the BACK)")
     for w in res.warnings:
         print(f"  warning: {w}")
     for i in res.issues:
@@ -219,7 +243,8 @@ def _cmd_pack_character(args) -> int:
     out = args.output or args.out or str(Path("out") / f"{cid}.zip")
     opts = CompileOptions(encoder=args.encoder, fmt=args.format, previews=not args.no_preview,
                           preview_dir=args.preview_dir, verify=not args.no_verify,
-                          verify_frames=None if args.verify_all else 16, force=args.force)
+                          verify_frames=None if args.verify_all else 16, force=args.force,
+                          element_order=args.element_order, qa=not args.no_qa, build_name=args.build_name)
     try:
         res = compile_character(args.src, out, opts)
     except CharacterError as exc:
@@ -254,7 +279,14 @@ def cmd_pack(args) -> int:
         print("error: an output path is required: pack DIR OUT.zip (or -o OUT.zip)")
         return 2
     args.out = out
-    bank = pack_dir(args.src, encoder=args.encoder, fmt=args.format)
+    bank = pack_dir(args.src, encoder=args.encoder, fmt=args.format, bbox_mode=args.bbox,
+                    bbox_inset=args.bbox_inset)
+    for n in bank.notes:
+        print(f"note: {n}")
+    if args.element_order == "back_first":
+        from .animzip import reorder_elements
+        reorder_elements(bank)
+        print("note: element lists reversed (back_first)")
     issues = validate_bank(bank)
     for i in issues:
         if i.level != "info":
@@ -283,10 +315,17 @@ def cmd_preview(args) -> int:
         print(f"warning: {w}")
     out = Path(args.out) if args.out else char.root / "preview" / "source"
     sr = SourceRenderer(char, rasters, rig)
-    names = list(char.anims) if args.anim in (None, "all") else [a.strip() for a in args.anim.split(",")]
+    from .preview import preview_names, resolve_anim
+    if args.anim in (None, "all"):
+        names = preview_names(char)
+        names += [a.name + "@all" for a in char.anims.values() if a.segments]     # whole actions too
+    else:
+        names = [a.strip() for a in args.anim.split(",")]
     for n in names:
-        if n not in char.anims:
-            print(f"error: no anim {n!r}; have {', '.join(char.anims)}")
+        try:
+            resolve_anim(char, n)
+        except KeyError as exc:
+            print(f"error: {exc.args[0]}")
             return 1
     out.mkdir(parents=True, exist_ok=True)
     rest_pose_image(sr).save(out / "rest_pose.png")
@@ -296,15 +335,192 @@ def cmd_preview(args) -> int:
         print(f"{n}: {info['frames']} frames -> {info.get('gif')}, {info.get('sheet')}")
     if args.frames:
         for n in names:
-            ks = [k for k in _parse_frames(args.frames) if 0 <= k < char.anims[n].frames]
+            ks = [k for k in _parse_frames(args.frames) if 0 <= k < len(sr.get_layer(n).frames)]
             if not ks:
                 continue
             r = sr.render([n], RenderOptions(max_size=args.max_height), ks)
             for k, img in zip(ks, r.frames):
-                p = out / f"{n}_f{k:03d}.png"
+                p = out / f"{n.replace('@all', '_whole')}_f{k:03d}.png"
                 img.save(p)
                 print(f"  {p}")
     print(f"rest pose + parts sheet -> {out}")
+    return 0
+
+
+def cmd_inspect(args) -> int:
+    from .atlas import rasterize_character
+    from .bake import Rig, pose_anim, solve_local_delta
+    from .character import CharacterError, load_character
+    from .preview import format_pose_report, pose_report
+    try:
+        char = load_character(args.src)
+        rasters = rasterize_character(char)
+    except CharacterError as exc:
+        print(f"error: {exc}")
+        return 1
+    rig = Rig(char)
+    try:
+        rep = pose_report(char, rasters, rig, anim=args.anim, t=float(args.frame), pose=args.pose)
+    except KeyError as exc:
+        print(f"error: {exc.args[0]}")
+        return 1
+    wants = []
+    for w in args.want or []:
+        name, _, nums = w.partition("=")
+        try:
+            vals = [float(v) for v in nums.split(",")]
+            if name not in char.bone_names or len(vals) not in (2, 3):
+                raise ValueError
+        except ValueError:
+            print(f"error: --want {w!r}: expected BONE=x,y or BONE=x,y,rot with a bone of {char.id!r}")
+            return 1
+        if args.pose is not None:
+            state = rig.evaluate(pose_anim(char, args.pose), 0.0)
+        elif args.anim is not None:
+            from .preview import resolve_anim
+            a, start = resolve_anim(char, args.anim)
+            state = rig.evaluate(a, float(args.frame) + start)
+        else:
+            state = rig.evaluate(None, 0.0)
+        delta = solve_local_delta(char, state, name, *vals)
+        wants.append({"bone": name, "world": vals, "delta": delta})
+    if args.json:
+        rep["want"] = wants
+        print(json.dumps(rep, indent=1))
+        return 0
+    print(format_pose_report(rep))
+    for w in wants:
+        d = w["delta"]
+        val = {"pos": [round(v, 1) + 0.0 for v in d["pos"]]}            # + 0.0: no "-0.0"
+        if "rot" in d:
+            val["rot"] = round(d["rot"], 1) + 0.0
+        print(f"want {w['bone']} at {w['world']}: write in the pose/track (deltas from rest, parent as posed "
+              f"here): \"{w['bone']}\": {json.dumps(val)}")
+    return 0
+
+
+def cmd_reorder(args) -> int:
+    from .animzip import reorder_elements
+    bank = _load(args.bank)
+    n = reorder_elements(bank)
+    p = bank.save_zip(args.out)
+    print(f"reversed the element order of {n} frame(s) (tz = new index; bboxes unchanged) -> {p}")
+    print("render it with --element-order back_first to see what the game would draw if element 0 is "
+          "at the BACK")
+    return 0
+
+
+FACE_RE = r"eye|mouth|brow|pupil|iris|lash|nose|lip|teeth|blush|mouth"
+HEAD_RE = r"^(head|face|skull)([_ ]?(base|front|0|1))?$"
+
+
+def order_evidence(bank: AnimBank, front_re: str = FACE_RE, back_re: str = HEAD_RE) -> dict:
+    """Per frame: do elements matching ``front_re`` (by layer or symbol name, e.g. eyes, mouth) that
+    overlap an element matching ``back_re`` (e.g. head) have LOWER indices (evidence that element 0
+    is in front) or higher ones?  Overlap = their transformed quads' boxes intersect."""
+    import re
+
+    from .scene import Scene, quad_corners, element_matrix
+    fr_re, bk_re = re.compile(front_re, re.I), re.compile(back_re, re.I)
+    syms = bank.build.symbol_map() if bank.build else {}
+    out = {"front_first": 0, "back_first": 0, "frames": 0, "examples": []}
+    for a in bank.anims.anims:
+        for k, fr in enumerate(a.frames):
+            boxes = []
+            for i, e in enumerate(fr.elements):
+                sym = syms.get(name_hash(e.symbol))
+                bf = sym.frame_at(e.symbol_frame) if sym else None
+                if bf is None or bf.is_blank:
+                    continue
+                c = quad_corners(bf, element_matrix(e))
+                tag = ("F" if (fr_re.search(e.layer) or fr_re.search(e.symbol)) else
+                       "B" if (bk_re.search(e.layer) or bk_re.search(e.symbol)) else None)
+                if tag:
+                    boxes.append((i, tag, c.min(0), c.max(0), e.layer or e.symbol))
+            votes = []
+            for i, t, lo, hi, n1 in boxes:
+                if t != "F":
+                    continue
+                for j, t2, lo2, hi2, n2 in boxes:
+                    if t2 == "B" and (lo <= hi2).all() and (lo2 <= hi).all():
+                        votes.append((i < j, n1, i, n2, j))
+            if votes:
+                out["frames"] += 1
+                ff = sum(v[0] for v in votes) > len(votes) / 2
+                out["front_first" if ff else "back_first"] += 1
+                if len(out["examples"]) < 6:
+                    v = votes[0]
+                    out["examples"].append(f"{a.name}#{k}: {v[1]!r} is element {v[2]}, {v[3]!r} is element {v[4]}")
+    return out
+
+
+def cmd_order_probe(args) -> int:
+    bank = _load(args.bank)
+    if bank.anims is None or bank.build is None:
+        print("error: needs both anim.bin and build.bin")
+        return 1
+    ev = order_evidence(bank, args.front, args.back)
+    print(f"frames where a front feature (/{args.front}/) overlaps a back part (/{args.back}/): {ev['frames']}")
+    for e in ev["examples"]:
+        print(f"  {e}")
+    if not ev["frames"]:
+        print("no evidence: no overlapping face/head elements by those name patterns (try --front/--back)")
+        return 2
+    print(f"  feature has the LOWER index  -> element 0 is in FRONT (front_first): {ev['front_first']} frame(s)")
+    print(f"  feature has the HIGHER index -> element 0 is at the BACK (back_first): {ev['back_first']} frame(s)")
+    verdict = "front_first" if ev["front_first"] > ev["back_first"] else "back_first"
+    print(f"verdict for this bank (assuming it renders correctly in game): {verdict}")
+    return 0
+
+
+def cmd_qa(args) -> int:
+    from .atlas import rasterize_character
+    from .bake import Rig
+    from .character import CharacterError, load_character
+    from .qa import run_qa
+    try:
+        char = load_character(args.src)
+    except CharacterError as exc:
+        print(f"error: {exc}")
+        return 1
+    rasters = rasterize_character(char)
+    issues, metrics = run_qa(char, rasters, Rig(char))
+    if args.json:
+        print(json.dumps({"issues": [vars(i) for i in issues], "metrics": metrics}, indent=1, default=str))
+        return 0
+    st = metrics["style"]
+    print(f"{char.id}: style metrics: " + ", ".join(
+        f"{k}={v:.3g}" if isinstance(v, float) else f"{k}={v}" for k, v in st.items()
+        if k not in ("shadow_by_material", "margin_violations")))
+    if "shadow_by_material" in st:
+        print("  shadow coverage by material: " + ", ".join(f"{k} {v:.0%}" for k, v in st["shadow_by_material"].items()))
+    mo = metrics["motion"]
+    print(f"  figure height {mo['figure_height']:.1f} units")
+    for an, feet in mo["skate"].items():
+        print(f"  {an:14} planted-foot slide: " + ", ".join(f"{f} {v['total']:.1f}" for f, v in feet.items()))
+    for an, v in mo["idle"].items():
+        hd = v["head"]
+        print(f"  {an:14} idle travel: head {max(hd) if hd else 0:.1f}, max {v['max_travel']:.1f} ({v['max_slot']})")
+    for i in issues:
+        print(f"  {i}")
+    print(f"{len(issues)} warning(s)")
+    return 0
+
+
+def cmd_portrait(args) -> int:
+    from .character import CharacterError, load_character
+    from .preview import portrait_image
+    try:
+        char = load_character(args.src)
+        img = portrait_image(char, anim=args.anim, frame=args.frame, pose=args.pose, size=args.size,
+                             crop=args.crop, flip=args.flip, head_bone=args.head_bone)
+    except (CharacterError, KeyError, ValueError) as exc:
+        print(f"error: {exc.args[0] if exc.args else exc}")
+        return 1
+    out = Path(args.out or (Path("out") / f"{char.id}_portrait.png"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    print(f"wrote {out} ({img.size[0]}x{img.size[1]} RGBA, crop={args.crop})")
     return 0
 
 
@@ -349,6 +565,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-ground", action="store_true")
     p.add_argument("--no-origin", action="store_true")
     p.add_argument("--no-label", action="store_true")
+    p.add_argument("--element-order", default="front_first", choices=["front_first", "back_first"],
+                   help="draw-order convention: element 0 in front (default, INFERRED) or at the back")
     p.set_defaults(fn=cmd_render)
 
     p = sub.add_parser("unpack", help="zip -> editable directory (json + png + tex)")
@@ -370,6 +588,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--preview-dir", help="characters: preview directory (default <char>/preview)")
     p.add_argument("--no-verify", action="store_true", help="characters: skip re-reading/pixel-diffing the zip")
     p.add_argument("--verify-all", action="store_true", help="characters: pixel-diff every frame (default 16/anim)")
+    p.add_argument("--element-order", choices=["front_first", "back_first"],
+                   help="characters: override export.element_order; unpacked dirs: back_first reverses "
+                        "every frame's element list before writing")
+    p.add_argument("--no-qa", action="store_true", help="characters: skip the style/motion checks")
+    p.add_argument("--build-name", help="characters: override build_name (e.g. two test variants of one rig)")
+    p.add_argument("--bbox", default="changed", choices=["changed", "all", "keep"],
+                   help="unpacked dirs: recompute frame bboxes and tz for frames edited since unpack "
+                        "(default), for all frames, or keep the stored values")
+    p.add_argument("--bbox-inset", type=float, default=0.0,
+                   help="unpacked dirs: shrink recomputed bboxes by this many units per side")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(fn=cmd_pack)
 
@@ -380,6 +608,46 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--frames", help="also save single frames: 5 | 0:10 | 0:100:5 | 1,4,9")
     p.add_argument("--max-height", type=int, default=600)
     p.set_defaults(fn=cmd_preview)
+
+    p = sub.add_parser("inspect", help="numbers for a character pose: bones, slot ink extents, --want solver")
+    p.add_argument("src", help="characters/<id>")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--anim", help="anim (or alias) to evaluate; default: rest pose")
+    g.add_argument("--pose", help="evaluate a named pose on its own")
+    p.add_argument("--frame", type=float, default=0.0, help="frame of --anim (default 0)")
+    p.add_argument("--want", action="append", metavar="BONE=x,y[,rot]",
+                   help="solve the pose delta that puts BONE's origin at world x,y (and its +x axis at rot)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_inspect)
+
+    p = sub.add_parser("reorder", help="reverse every frame's element list (front_first <-> back_first)")
+    p.add_argument("bank")
+    p.add_argument("out", help="output zip")
+    p.set_defaults(fn=cmd_reorder)
+
+    p = sub.add_parser("order-probe", help="infer the draw-order convention of a proven bank from face/head overlaps")
+    p.add_argument("bank")
+    p.add_argument("--front", default=FACE_RE, help="regex for elements that must be drawn in front (default: face features)")
+    p.add_argument("--back", default=HEAD_RE, help="regex for elements they cover (default: head)")
+    p.set_defaults(fn=cmd_order_probe)
+
+    p = sub.add_parser("qa", help="style + motion checks for a character source (no zip)")
+    p.add_argument("src", help="characters/<id>")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_qa)
+
+    p = sub.add_parser("portrait", help="render a 600x600 RGBA portrait PNG from a character source")
+    p.add_argument("src", help="characters/<id>")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--anim", help="anim (or segment/alias) to take the pose from; default: rest pose")
+    g.add_argument("--pose", help="named pose")
+    p.add_argument("--frame", type=float, default=0.0)
+    p.add_argument("--size", type=int, default=600)
+    p.add_argument("--crop", default="bust", choices=["bust", "head"])
+    p.add_argument("--flip", action="store_true", help="mirror (facing left)")
+    p.add_argument("--head-bone", default="head")
+    p.add_argument("-o", "--out", help="output PNG (default out/<id>_portrait.png)")
+    p.set_defaults(fn=cmd_portrait)
 
     p = sub.add_parser("hash", help="print Klei name hashes")
     p.add_argument("names", nargs="+")

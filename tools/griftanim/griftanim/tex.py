@@ -29,6 +29,7 @@ from __future__ import annotations
 import io
 import shutil
 import struct
+import os
 import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -48,6 +49,7 @@ DDSD_CAPS, DDSD_HEIGHT, DDSD_WIDTH, DDSD_PITCH = 0x1, 0x2, 0x4, 0x8
 DDSD_PIXELFORMAT, DDSD_MIPMAPCOUNT, DDSD_LINEARSIZE = 0x1000, 0x20000, 0x80000
 DDPF_ALPHAPIXELS, DDPF_FOURCC, DDPF_RGB = 0x1, 0x4, 0x40
 DDSCAPS_TEXTURE = 0x1000
+DDSCAPS_COMPLEX, DDSCAPS_MIPMAP = 0x8, 0x400000
 
 _DDS_FLAG_NAMES = {DDSD_CAPS: "CAPS", DDSD_HEIGHT: "HEIGHT", DDSD_WIDTH: "WIDTH", DDSD_PITCH: "PITCH",
                    DDSD_PIXELFORMAT: "PIXELFORMAT", DDSD_MIPMAPCOUNT: "MIPMAPCOUNT",
@@ -243,12 +245,16 @@ class KTex:
     # ---- construction
     @classmethod
     def from_image(cls, image, fmt: str = "dxt5", encoder: str = "auto",
-                   zero_transparent_rgb: bool = True, ktex_version: int = 2) -> "KTex":
+                   zero_transparent_rgb: bool = True, ktex_version: int = 2, mips: int = 1) -> "KTex":
         """Encode a Pillow image or (H, W, 4) uint8 array.
 
         ``fmt``: ``"dxt5"`` (default, the only format seen working) or ``"bgra"``
         (uncompressed, UNVERIFIED in game).  The texture keeps the image size;
         atlas packers should produce sizes that are multiples of 4 (TEX.md 8).
+        ``mips`` > 1 (DXT5 only) appends that many levels in total (or 0 = down to 4x4), each a 2x2
+        box-filtered (premultiplied) copy of the previous one, with the DDS MIPMAPCOUNT flag and
+        COMPLEX|MIPMAP caps.  Both shipped mod atlases have ONE level; whether the game samples a
+        mip chain is UNTESTED (TEX.md T0/T5) - this exists to run that test.
         """
         rgba = image_to_rgba_array(image)
         if zero_transparent_rgb:
@@ -261,7 +267,15 @@ class KTex:
         if fmt == "dxt5":
             payload = encode_bc3_payload(rgba, encoder)
             hdr = DDSHeader(w, h, pitch_or_linear_size=len(payload))
+            levels = _mip_chain(rgba, mips)
+            if len(levels) > 1:
+                payload += b"".join(encode_bc3_payload(lv, encoder) for lv in levels[1:])
+                hdr.flags |= DDSD_MIPMAPCOUNT
+                hdr.mipmap_count = len(levels)
+                hdr.caps |= DDSCAPS_COMPLEX | DDSCAPS_MIPMAP
         elif fmt == "bgra":
+            if mips != 1:
+                raise TexError("mip chains are only written for dxt5")
             payload = np.ascontiguousarray(rgba[:, :, [2, 1, 0, 3]]).tobytes()
             hdr = DDSHeader(w, h, flags=DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT | DDSD_PITCH,
                             pitch_or_linear_size=w * 4, pf_flags=DDPF_RGB | DDPF_ALPHAPIXELS,
@@ -278,6 +292,24 @@ class KTex:
 
 
 # --------------------------------------------------------------------------
+def _mip_chain(rgba: np.ndarray, mips: int) -> list[np.ndarray]:
+    """[level0, level1, ...]: ``mips`` levels in total (0 = until a side would drop below 4)."""
+    levels = [rgba]
+    want = mips if mips > 0 else 64
+    while len(levels) < want:
+        a = levels[-1]
+        h, w = a.shape[:2]
+        if w < 8 or h < 8:
+            break
+        f = a.astype(np.float64) / 255.0
+        f[..., :3] *= f[..., 3:4]                                  # premultiply
+        f = f[: h // 2 * 2, : w // 2 * 2].reshape(h // 2, 2, w // 2, 2, 4).mean(axis=(1, 3))
+        rgb = np.where(f[..., 3:4] > 0, f[..., :3] / np.maximum(f[..., 3:4], 1e-9), 0.0)
+        out = np.rint(np.clip(np.concatenate([rgb, f[..., 3:4]], -1), 0, 1) * 255).astype(np.uint8)
+        levels.append(out)
+    return levels
+
+
 def image_to_rgba_array(image) -> np.ndarray:
     if isinstance(image, np.ndarray):
         arr = image
@@ -323,7 +355,10 @@ def _bc3_magick(rgba: np.ndarray) -> bytes:
     Image.fromarray(rgba, "RGBA").save(buf, "PNG", compress_level=1)
     cmd = [exe, "png:-", "-define", "dds:compression=dxt5", "-define", "dds:mipmaps=0",
            "-define", "dds:cluster-fit=true", "-define", "dds:weight-by-alpha=true", "dds:-"]
-    res = subprocess.run(cmd, input=buf.getvalue(), capture_output=True, check=False)
+    # one thread: ImageMagick's multithreaded cluster fit picked different endpoints for a few blocks
+    # between runs (seen on a 2048x1024 atlas: 5 bytes differed), which broke byte-identical packs
+    env = {**os.environ, "MAGICK_THREAD_LIMIT": "1", "OMP_NUM_THREADS": "1"}
+    res = subprocess.run(cmd, input=buf.getvalue(), capture_output=True, check=False, env=env)
     if res.returncode != 0:
         raise TexError(f"ImageMagick failed: {res.stderr.decode(errors='replace')[:400]}")
     out = res.stdout

@@ -1,0 +1,28 @@
+// taunt (Tier 1: buffs, intros): "reading the tide".  She relaxes the blade, lifts her chin and sweeps
+// the open off-hand across as if feeling the swell, with a smug half-lidded smirk; a casual flick of
+// the blade, then back to guard.  Feet stay planted.
+{
+  "frames": 40,
+  "poses": [
+    [0,  "guard",      "sine_inout"],
+    [9,  "taunt_read", "sine_inout"],
+    [30, "taunt_read", "sine_inout"],
+    [40, "guard"]
+  ],
+  "tracks": {
+    "hand_l":      { "rot": [[9, 0, "sine_inout"], [16, -22, "sine_inout"], [23, 12, "sine_inout"], [30, 0]] },
+    "upper_arm_l": { "rot": [[9, 0, "sine_inout"], [16, -8, "sine_inout"], [23, 6, "sine_inout"], [30, 0]] },
+    "weapon":      { "rot": [[9, 0, "cubic_out"], [13, 24, "back_out"], [19, 0]] },
+    "head":        { "rot": [[9, 0, "sine_inout"], [18, -4, "sine_inout"], [26, 2, "sine_inout"], [32, 0]] },
+    "hips":        { "y":   [[9, 0, "sine_inout"], [20, 4, "sine_inout"], [30, 0]] },
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [10, 8, "sine_inout"], [20, -6, "sine_inout"], [30, 5, "sine_inout"], [40, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [12, 10, "sine_inout"], [22, -8, "sine_inout"], [32, 6, "sine_inout"], [40, 0]] },
+    "ahoge":       { "rot": [[0, 0, "sine_inout"], [10, 12, "sine_inout"], [16, -8, "sine_inout"], [24, 4, "sine_inout"], [32, 0]] },
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [12, 6, "sine_inout"], [24, -4, "sine_inout"], [36, 0]] },
+    "sash_2":      { "rot": [[0, 0, "sine_inout"], [14, 8, "sine_inout"], [26, -5, "sine_inout"], [38, 0]] },
+    "eyes":        { "frame": [[0, "open"], [8, "half"], [34, "open"]] },
+    "brows":       { "frame": [[0, "neutral"], [8, "raised"], [34, "neutral"]] },
+    "mouth":       { "frame": [[0, "neutral"], [8, "smirk"], [36, "neutral"]] }
+  },
+  "events": { "sfx_cloth": 9, "sfx_whoosh": 12 }
+}

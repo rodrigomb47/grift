@@ -1,0 +1,10 @@
+// Spawned by saela "breakwater" at its frame 25: the Breakwater crest erupts in front of her, curls,
+// breaks and sprays.
+{
+  "frames": 20,
+  "tracks": {
+    "fx_wave": { "visible": [[0, true]], "frame": [[0, 0], [2, 1], [4, 2], [8, 3], [13, 4]],
+              "alpha": [[0, 1], [13, 1, "sine_in"], [20, 0]] },
+    "wave": { "pos": [[0, [112, 0]]], "scale": [[0, 1.1, "cubic_out"], [8, 1.32]] }
+  }
+}

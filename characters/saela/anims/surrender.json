@@ -1,0 +1,18 @@
+// surrender (Tier 2, only if morale can break): blade lowered point-down, off-hand raised open, head
+// bowed and eyes shut; holds the last frame.  Feet planted.
+{
+  "frames": 32,
+  "poses": [
+    [0,  "guard", "sine_inout"],
+    [12, "yield", "sine_out"],
+    [32, "yield"]
+  ],
+  "tracks": {
+    "hips":        { "y":   [[12, 0, "sine_inout"], [18, 3, "sine_inout"], [26, 1]] },
+    "head":        { "rot": [[10, 0, "sine_inout"], [16, 4, "sine_inout"], [24, 2]] },
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [12, -10, "sine_inout"], [20, 5, "sine_inout"], [28, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [14, -12, "sine_inout"], [22, 6, "sine_inout"], [30, 0]] },
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [14, -6, "sine_inout"], [26, 0]] }
+  },
+  "events": { "sfx_cloth": 4 }
+}

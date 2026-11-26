@@ -1,0 +1,38 @@
+// Saela dialog poses (deltas from the rest pose).  Dialog stance: upright and relaxed, blade lowered at
+// her side point-down, free hand on the hip.  Facing right (the game flips her when she stands on the
+// right).  Mood poses only change the upper body and the face.
+{
+  "poses": {
+    "talk": {
+      "hips":        { "pos": [0, 4], "rot": 2 },
+      "torso":       { "rot": -2 },
+      "head":        { "rot": -3 },
+      "upper_arm_r": { "rot": 4 }, "lower_arm_r": { "rot": -10 }, "hand_r": { "frame": "grip", "rot": -6 },
+      "weapon":      { "rot": 92 },                              // blade hangs point-down by her leg
+      "upper_arm_l": { "rot": 22 }, "lower_arm_l": { "rot": -118 }, "hand_l": { "frame": "fist", "rot": -20 },
+      "ik_foot_r":   { "pos": [20, 0] }, "ik_foot_l": { "pos": [-20, 0] },
+      "hair_tail_1": { "rot": -4 }, "sash_1": { "rot": 6 }
+    },
+    "talk_angry": {
+      "extends": "talk",
+      "hips":        { "pos": [4, 6], "rot": 4 },
+      "torso":       { "rot": 5 },
+      "neck":        { "rot": 3 },
+      "head":        { "rot": 4 },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" }, "mouth": { "frame": "grit" }
+    },
+    "talk_happy": {
+      "extends": "talk",
+      "torso":       { "rot": -4 },
+      "head":        { "rot": -8 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "raised" }, "mouth": { "frame": "smirk" }
+    },
+    "talk_sad": {
+      "extends": "talk",
+      "torso":       { "rot": 4 },
+      "neck":        { "rot": 4 },
+      "head":        { "rot": 10 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "worried" }, "mouth": { "frame": "neutral" }
+    }
+  }
+}

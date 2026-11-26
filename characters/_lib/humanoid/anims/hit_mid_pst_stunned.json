@@ -1,0 +1,15 @@
+// SHARED HUMANOID LIBRARY.  Contract: poses "recoil" (the last pose of hit_mid) and "stunned" (the
+// first pose of the stunned loop).  From the flinch straight into the daze.
+{
+  "frames": 16,
+  "poses": [
+    [0,  "recoil",  "linear"],
+    [3,  "recoil",  "sine_inout"],
+    [16, "stunned"]
+  ],
+  "tracks": {
+    "head":  { "rot": [[3, 0, "sine_inout"], [9, 6, "sine_inout"], [16, 0]] },
+    "eyes":  { "frame": [[0, "hurt"], [8, "half"]] },
+    "brows": { "frame": [[0, "knit"], [8, "worried"]] }
+  }
+}

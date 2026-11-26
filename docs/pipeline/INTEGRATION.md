@@ -743,7 +743,7 @@ Costs and risks of creature style, and how we handle them:
 | About 80 dialog emotes we won't all draw | Author idles for a few moods plus 5–10 key emotes. Remap the rest with an `Encounter:Emote` wrapper (DemocraticRace already wraps it), which turns unknown emote names into ones we have. |
 | Portrait | Either author `portrait_<mood>` anims in our bank and point `portrait_anim` at it (OPEN), or use DemocraticRace's PNG-portrait patch pattern, which is proven. |
 | No free recolours | Bake palette variants as separate builds, or use the build `colour`/`glow` channel approach once it's understood. |
-| Tuning `battle_scale`, status widgets and shadow | Store them per character next to the art, and let the renderer draw the expected widget positions. |
+| Tuning `battle_scale`, status widgets and shadow | Stored per character next to the art: `"fight"` in character.json (`battle_scale`, `status_widget_dx/dy`, `status_widget_head_dx/dy`, `shadow_scale`, `shadow_symbol`, …), copied into the anim_meta sidecar as `fight_data`. **Not done:** a renderer overlay of widget and shadow positions, because their units (world units? fractions of the bbox?) are unknown until the game's `fight_data` code is read (§6.1). |
 
 Where person style still makes sense later: cheap background or extra NPCs, and
 "human-looking" contestants that should use every vanilla emote and animation

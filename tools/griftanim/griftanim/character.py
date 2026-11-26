@@ -33,7 +33,7 @@ from typing import Any
 from .easing import LINEAR, STEP, Easing, EasingError, parse_easing
 
 __all__ = ["CharacterError", "Character", "Part", "PartFrame", "Bone", "Slot", "IKConstraint",
-           "Key", "Track", "AnimDef", "load_character", "parse_jsonc", "find_character_file",
+           "Key", "Track", "AnimDef", "Segment", "load_character", "SOUND_CUES", "FIGHT_KEYS", "parse_jsonc", "find_character_file",
            "BONE_CHANNELS", "SLOT_CHANNELS", "CHARACTER_FILES", "NAME_RE"]
 
 CHARACTER_FILES = ("character.json", "character.jsonc")
@@ -265,6 +265,10 @@ class Part:
     name: str
     frames: list[PartFrame]
     channel: str = ""                       # build colour channel (e.g. "glow"; INFERRED meaning)
+    grain: float | None = None              # paper-grain override (None = atlas "grain"; 0 = off)
+    #: art drawn in fighter space with the pivot at the fighter's origin (FX smears): the pivot is
+    #: legitimately far from the drawing, so the far-pivot warning is skipped
+    fighter_space: bool = False
 
     def frame_index(self, ref, ctx: _Ctx | None = None) -> int:
         if isinstance(ref, bool):
@@ -340,6 +344,21 @@ class Track:
 
 
 @dataclass
+class Segment:
+    """A frame range ``[start, end)`` of an authored anim exported as its own anim (``X_pre`` /
+    ``X`` / ``X_pst`` from one continuous action)."""
+    name: str
+    start: int
+    end: int
+    loop: bool = False
+    aliases: list[str] = field(default_factory=list)
+
+    @property
+    def frames(self) -> int:
+        return self.end - self.start
+
+
+@dataclass
 class AnimDef:
     name: str
     frames: int
@@ -351,6 +370,23 @@ class AnimDef:
     aliases: list[str] = field(default_factory=list)
     ik_enabled: dict[str, bool] = field(default_factory=dict)
     source: str = ""
+    #: exported sub-ranges; when non-empty the anim itself is NOT exported under its own name
+    #: (unless a segment carries that name)
+    segments: list[Segment] = field(default_factory=list)
+    #: named groups of tracks (e.g. "flash": the baked damage flash) that export settings can drop
+    track_groups: dict[str, list[tuple[str, str, str]]] = field(default_factory=dict)
+    #: frame ranges [start, end] where a planted foot may slide on purpose (QA skate check)
+    allow_slide: list[tuple[int, int]] = field(default_factory=list)
+    #: FX-bank anims to spawn: (frame, bank id, anim name, placement) - sidecar + composite previews.
+    #: placement: "front" (over the fighter), "back" (behind it) or "target" (Lua puts it on the target)
+    spawns: list[tuple[int, str, str, str]] = field(default_factory=list)
+
+    def exported(self) -> list[tuple[str, int, int, "Segment | None"]]:
+        """[(name, start, end, segment)] of every anim written for this definition (aliases not
+        included)."""
+        if not self.segments:
+            return [(self.name, 0, self.frames, None)]
+        return [(g.name, g.start, g.end, g) for g in self.segments]
 
 
 @dataclass
@@ -362,9 +398,12 @@ class Character:
     texture_scale: float = 1.0
     fps: float = 30.0
     facing: str = "right"
-    profile: str = "none"
+    profile: str | list = "none"
     atlas: dict = field(default_factory=dict)
     export: dict = field(default_factory=dict)
+    fight: dict = field(default_factory=dict)            # fight_data sizing hints (INTEGRATION 4.3)
+    sounds: dict = field(default_factory=dict)           # sound cue -> FMOD event path (or None)
+    qa: dict = field(default_factory=dict)               # QA settings (qa.py)
     parts: dict[str, Part] = field(default_factory=dict)
     bones: list[Bone] = field(default_factory=list)          # parents before children
     slots: list[Slot] = field(default_factory=list)
@@ -395,18 +434,52 @@ class Character:
         return [s.name for s in self.slots]
 
     def export_names(self) -> list[str]:
-        """Every anim name written to anim.bin (aliases included)."""
+        """Every anim name written to anim.bin (segments and aliases included)."""
         out = []
         for a in self.anims.values():
-            out.append(a.name)
-            out.extend(a.aliases)
+            if a.segments:
+                for g in a.segments:
+                    out.append(g.name)
+                    out.extend(g.aliases)
+            else:
+                out.append(a.name)
+                out.extend(a.aliases)
         return out
+
+    def resolve_export(self, name: str) -> tuple["AnimDef", int, int] | None:
+        """Exported name (anim, segment or alias) -> (anim definition, start frame, frame count)."""
+        for a in self.anims.values():
+            if a.segments:
+                for g in a.segments:
+                    if name == g.name or name in g.aliases:
+                        return a, g.start, g.frames
+            elif name == a.name or name in a.aliases:
+                return a, 0, a.frames
+        return None
+
+    @property
+    def profiles(self) -> list[str]:
+        return list(self.profile) if isinstance(self.profile, (list, tuple)) else [self.profile]
+
+    @property
+    def element_order(self) -> str:
+        return self.export.get("element_order", "front_first")
 
 
 ATLAS_DEFAULTS = {"max_size": 4096, "pot": True, "pad": 4, "spacing": 0, "bleed": 0,
-                  "supersample": 1, "alpha_threshold": 0, "square": False}
-EXPORT_DEFAULTS = {"write_loop_flag": False, "root_symbol": "character", "bbox_inset": "pad"}
+                  "supersample": 1, "alpha_threshold": 0, "square": False, "grain": 0.0}
+EXPORT_DEFAULTS = {"write_loop_flag": False, "root_symbol": "character", "bbox_inset": "pad",
+                   "element_order": "front_first", "disable_track_groups": [], "mips": 1}
 PROFILES = ("none", "combat", "dialog", "boss_slide")
+#: fight_data fields seen in mod Lua (INTEGRATION.md 4.3); units are the game's, not build units
+FIGHT_KEYS = {"battle_scale": "num", "status_widget_dx": "num", "status_widget_dy": "num",
+              "status_widget_head_dx": "num", "status_widget_head_dy": "num", "shadow_scale": "num",
+              "shadow_symbol": "str", "approach_distance": "num", "death_fade_delay": "num",
+              "death_fade_time": "num", "scale_adjust": "num", "character_offset": "vec2"}
+#: standard sound-cue event names (AUTHORING.md 9.4); any event starting with "sfx_" is a sound cue
+SOUND_CUES = ("sfx_whoosh", "sfx_impact", "sfx_step", "sfx_cloth", "sfx_land", "sfx_draw", "sfx_sheathe",
+              "sfx_vocal_effort", "sfx_vocal_hurt", "sfx_vocal_death", "sfx_magic")
+QA_KEYS = {"disable", "figure_height", "head_slot", "feet", "head_height", "materials"}
 
 
 # --------------------------------------------------------------------------
@@ -456,7 +529,7 @@ def _parse_pivot(v, ctx: _Ctx):
 
 
 _FRAME_KEYS = {"name", "src", "pivot", "units", "texture_scale", "blank"}
-_PART_KEYS = {"src", "pivot", "units", "texture_scale", "frames", "channel"}
+_PART_KEYS = {"src", "pivot", "units", "texture_scale", "frames", "channel", "grain", "fighter_space"}
 
 
 def _parse_part(name: str, d, root: Path, ctx: _Ctx) -> Part:
@@ -507,7 +580,9 @@ def _parse_part(name: str, d, root: Path, ctx: _Ctx) -> Part:
     channel = d.get("channel", "")
     if channel:
         channel = _name(channel, ctx / "channel", "colour channel")
-    return Part(name, frames, channel)
+    grain = None if d.get("grain") is None else _num(d["grain"], ctx / "grain", lo=0, hi=32)
+    fs = _bool(d.get("fighter_space", False), ctx / "fighter_space")
+    return Part(name, frames, channel, grain, fs)
 
 
 _BONE_KEYS = {"name", "parent", "pos", "rot", "scale", "skew"}
@@ -752,7 +827,42 @@ def _parse_track(raw, ctx: _Ctx, vk: str, default_ease: Easing, vfn) -> Track:
     return Track(keys, vk)
 
 
-_ANIM_KEYS = {"frames", "fps", "loop", "ease", "poses", "tracks", "events", "aliases", "ik"}
+_ANIM_KEYS = {"frames", "fps", "loop", "ease", "poses", "tracks", "events", "aliases", "ik",
+              "segments", "track_groups", "allow_slide", "spawn"}
+
+
+def _parse_segments(char: Character, a: AnimDef, raw, ctx: _Ctx) -> list[Segment]:
+    if not isinstance(raw, dict) or not raw:
+        raise ctx.error("segments must be an object {name: [start, end]} (end exclusive), e.g. "
+                        "{\"attack_pre\": [0, 11], \"attack\": [11, 20], \"attack_pst\": [20, 36]}")
+    out: list[Segment] = []
+    for nm, v in raw.items():
+        sctx = ctx / nm
+        _name(nm, sctx, "segment name")
+        loop, aliases = False, []
+        if isinstance(v, dict):
+            _check_keys(v, {"range", "loop", "aliases"}, sctx)
+            if "range" not in v:
+                raise sctx.error("segment object needs 'range': [start, end]")
+            loop = _bool(v.get("loop", False), sctx / "loop")
+            al = v.get("aliases", [])
+            if not isinstance(al, list):
+                raise (sctx / "aliases").error("aliases must be a list of anim names")
+            aliases = [_name(x, sctx / "aliases" / i, "alias") for i, x in enumerate(al)]
+            v = v["range"]
+        s0, s1 = _vec(v, 2, sctx)
+        if not (float(s0).is_integer() and float(s1).is_integer()):
+            raise sctx.error("segment frames must be whole numbers")
+        s0, s1 = int(s0), int(s1)
+        if not (0 <= s0 < s1 <= a.frames):
+            raise sctx.error(f"segment range [{s0}, {s1}) must satisfy 0 <= start < end <= frames ({a.frames})")
+        out.append(Segment(nm, s0, s1, loop, aliases))
+    out.sort(key=lambda g: g.start)
+    parts = [g for g in out if not (g.start == 0 and g.end == a.frames)]   # a whole-anim segment may overlap
+    for g0, g1 in zip(parts, parts[1:]):
+        if g1.start < g0.end:
+            char.warnings.append(f"{a.source}: anim {a.name!r}: segments {g0.name!r} and {g1.name!r} overlap")
+    return out
 
 
 def _parse_anim(char: Character, name: str, d, ctx: _Ctx, source: str) -> AnimDef:
@@ -841,6 +951,54 @@ def _parse_anim(char: Character, name: str, d, ctx: _Ctx, source: str) -> AnimDe
             a.ik_enabled[k] = _bool(v, ctx / "ik" / k)
     else:
         raise (ctx / "ik").error("ik must be true/false or {constraint: true/false}")
+    # track groups (and dropping the groups the export settings disable)
+    tg = d.get("track_groups", {})
+    if not isinstance(tg, dict):
+        raise (ctx / "track_groups").error("track_groups must be {group: [\"target.channel\", ...]}")
+    for gname, members in tg.items():
+        gctx = ctx / "track_groups" / gname
+        _name(gname, gctx, "track group name")
+        if not isinstance(members, list):
+            raise gctx.error("a track group is a list of \"target.channel\" strings")
+        keys = []
+        for i, m in enumerate(members):
+            if not isinstance(m, str) or "." not in m:
+                raise (gctx / i).error("expected \"target.channel\", e.g. \"*.add\" or \"sword.add\"")
+            target, ch = m.rsplit(".", 1)
+            key = next((k for k in a.tracks if k[1] == target and k[2] == ch), None)
+            if key is None:
+                raise (gctx / i).error(f"no track {m!r} in this anim")
+            keys.append(key)
+        a.track_groups[gname] = keys
+    for gname in char.export.get("disable_track_groups", []):
+        for key in a.track_groups.get(gname, []):
+            a.tracks.pop(key, None)
+    # QA: deliberate foot slides
+    sl = d.get("allow_slide", [])
+    if not isinstance(sl, list):
+        raise (ctx / "allow_slide").error("allow_slide must be a list of [start, end] frame ranges")
+    for i, r in enumerate(sl):
+        x0, x1 = _vec(r, 2, ctx / "allow_slide" / i)
+        a.allow_slide.append((int(x0), int(x1)))
+    # FX spawns
+    sp = d.get("spawn", [])
+    if not isinstance(sp, list):
+        raise (ctx / "spawn").error("spawn must be a list of [frame, \"fx_bank_id\", \"anim\"]")
+    for i, r in enumerate(sp):
+        c = ctx / "spawn" / i
+        if not (isinstance(r, list) and len(r) in (3, 4) and isinstance(r[1], str) and isinstance(r[2], str)):
+            raise c.error("spawn entry must be [frame, \"fx_bank_id\", \"anim\"] or [..., \"front\"|\"back\"|\"target\"]")
+        place = r[3] if len(r) == 4 else "front"
+        if place not in ("front", "back", "target"):
+            raise (c / 3).error("placement must be \"front\", \"back\" or \"target\"")
+        f = _num(r[0], c / 0, 0, a.frames - 1)
+        a.spawns.append((int(f), _name(r[1], c / 1, "bank id", ID_RE), _name(r[2], c / 2, "fx anim name"), place))
+    # segments
+    if "segments" in d:
+        if a.aliases:
+            raise (ctx / "aliases").error("an anim with 'segments' is not exported under its own name: put "
+                                          "aliases on the segments ({\"range\": [s, e], \"aliases\": [...]})")
+        a.segments = _parse_segments(char, a, d["segments"], ctx / "segments")
     # loop seam check
     if loop:
         for (kind, target, ch), tr in a.tracks.items():
@@ -904,7 +1062,7 @@ def _parse_poses(char: Character, d, ctx: _Ctx, out: dict) -> None:
 
 _CHAR_KEYS = {"format", "id", "build_name", "scale", "texture_scale", "fps", "facing",
               "profile", "atlas", "export", "parts", "bones", "slots", "ik", "poses", "anims",
-              "anim_files", "description"}
+              "anim_files", "description", "fight", "sounds", "qa"}
 
 
 def load_character(path) -> Character:
@@ -937,9 +1095,10 @@ def load_character(path) -> Character:
         char.warnings.append("facing 'left': Griftlands art is expected to face right (the game x-flips "
                              "enemies at runtime); see AUTHORING.md")
     prof = d.get("profile", "none")
-    if prof not in PROFILES:
-        raise (ctx / "profile").error(f"profile must be one of {PROFILES}")
-    char.profile = prof
+    for i, pv in enumerate(prof if isinstance(prof, list) else [prof]):
+        if pv not in PROFILES:
+            raise (ctx / "profile").error(f"profile must be one of {PROFILES} (or a list of them), got {pv!r}")
+    char.profile = list(prof) if isinstance(prof, list) else prof
     atlas = d.get("atlas", {})
     _check_keys(atlas, set(ATLAS_DEFAULTS), ctx / "atlas")
     char.atlas = {**ATLAS_DEFAULTS, **atlas}
@@ -956,6 +1115,7 @@ def load_character(path) -> Character:
         raise (actx / "supersample").error("supersample must be 1..8")
     if a["alpha_threshold"] > 254:
         raise (actx / "alpha_threshold").error("alpha_threshold must be < 255")
+    a["grain"] = float(_num(a["grain"], actx / "grain", lo=0, hi=32))
     a["pot"] = _bool(a["pot"], actx / "pot")
     a["square"] = _bool(a["square"], actx / "square")
     if a["max_size"] > 4096:
@@ -969,6 +1129,47 @@ def load_character(path) -> Character:
         char.export["bbox_inset"] = _num(bi, ctx / "export" / "bbox_inset", lo=0)
     if not isinstance(char.export["root_symbol"], str):
         raise (ctx / "export" / "root_symbol").error("must be a string")
+    if char.export["element_order"] not in ("front_first", "back_first"):
+        raise (ctx / "export" / "element_order").error("must be \"front_first\" (element 0 drawn in front, "
+                                                       "the default) or \"back_first\"")
+    mv = _num(char.export["mips"], ctx / "export" / "mips", lo=0, hi=16)
+    if not float(mv).is_integer():
+        raise (ctx / "export" / "mips").error("mips must be a whole number (1 = one level, 0 = full chain)")
+    char.export["mips"] = int(mv)
+    if char.export["mips"] != 1:
+        char.warnings.append(f"export.mips = {char.export['mips']}: mip chains are UNTESTED in game (TEX.md T0/T5)")
+    dtg = char.export["disable_track_groups"]
+    if not isinstance(dtg, list) or not all(isinstance(x, str) for x in dtg):
+        raise (ctx / "export" / "disable_track_groups").error("must be a list of track group names")
+    # fight_data sizing hints, sound map, QA settings
+    fight = d.get("fight", {})
+    _check_keys(fight, set(FIGHT_KEYS), ctx / "fight")
+    for k, v in fight.items():
+        if k.startswith("_") or k == "notes":
+            continue
+        kind = FIGHT_KEYS[k]
+        if kind == "num":
+            char.fight[k] = _num(v, ctx / "fight" / k)
+        elif kind == "vec2":
+            char.fight[k] = list(_vec(v, 2, ctx / "fight" / k))
+        elif not isinstance(v, str):
+            raise (ctx / "fight" / k).error("must be a string")
+        else:
+            char.fight[k] = v
+    snd = d.get("sounds", {})
+    if not isinstance(snd, dict):
+        raise (ctx / "sounds").error("sounds must be {\"sfx_cue\": \"event:/...\" or null}")
+    for k, v in snd.items():
+        if k.startswith("_") or k == "notes":
+            continue
+        if not k.startswith("sfx_"):
+            raise (ctx / "sounds" / k).error("sound cue names start with 'sfx_' (AUTHORING.md 9.4)")
+        if v is not None and not isinstance(v, str):
+            raise (ctx / "sounds" / k).error("must be an FMOD event path string or null")
+        char.sounds[k] = v
+    qa = d.get("qa", {})
+    _check_keys(qa, QA_KEYS, ctx / "qa")
+    char.qa = dict(qa)
     # parts
     parts = d.get("parts")
     if not isinstance(parts, dict) or not parts:
@@ -1021,10 +1222,21 @@ def load_character(path) -> Character:
         raise ctx.error("no anims defined (add \"anims\" to character.json or files to anims/)")
     seen: dict[str, str] = {}
     for a in char.anims.values():
-        for n in [a.name] + a.aliases:
+        names = ([n for g in a.segments for n in [g.name] + g.aliases] if a.segments
+                 else [a.name] + a.aliases)
+        for n in names:
             if n in seen:
                 raise CharacterError(f"anim name {n!r} is used twice (anim {seen[n]!r} and {a.name!r})")
             seen[n] = a.name
+        for f, n in a.events:
+            if n.startswith("sfx_") and n not in SOUND_CUES and n not in char.sounds:
+                char.warnings.append(f"{a.source}: anim {a.name!r}: sound cue {n!r} is not a standard cue "
+                                     f"({', '.join(SOUND_CUES)}) and not in character \"sounds\"")
+    part_names = set(char.parts)
+    for n in seen:
+        if n in part_names:
+            raise CharacterError(f"anim name {n!r} equals a part (build symbol) name: an element naming it "
+                                 "would be ambiguous; rename one of them")
     used_parts = {s.part for s in char.slots}
     for pn in char.parts:
         if pn not in used_parts:

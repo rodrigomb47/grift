@@ -5,18 +5,22 @@
   "format": "griftanim.character/1",
   "id": "_rigtest",
   "build_name": "griftanim_rigtest",
-  "description": "Humanoid test rig: full bone set, symbol swaps, IK legs, FX flipbook, z-order and colour keys.",
+  "description": "Humanoid test rig: full bone set, symbol swaps, IK legs, FX flipbook, z-order and colour keys, ponytail secondary motion, squash scale key, sword drop via a handoff slot.",
   "scale": 1.0,              // build units per rig (SVG) unit
   "texture_scale": 1.0,      // atlas texels per build unit
   "facing": "right",
   "profile": "none",         // test rig: no engine anim-name check
 
   "atlas": { "max_size": 4096, "pot": true, "pad": 4 },
+  // labelled flat-colour capsules for the in-game convention test, not art: style and motion QA off
+  "qa": { "disable": ["grain", "saturation", "skate", "idle", "stroke", "shadow"] },
 
   // ---------------------------------------------------------------- parts (= build symbols)
   // pivot = [x, y] in the SVG's own units (y down).  Limbs hang down from their pivot.
   "parts": {
     "torso":       { "src": "parts/torso.svg", "pivot": [42, 150] },
+    "hair_tail_1": { "src": "parts/hair_tail_1.svg", "pivot": [19, 14] },   // ponytail, 2 segments
+    "hair_tail_2": { "src": "parts/hair_tail_2.svg", "pivot": [15, 10] },
     "hips":        { "src": "parts/hips.svg",  "pivot": [38, 22] },
     "neck":        { "src": "parts/neck.svg",  "pivot": [17, 32] },
     "head":        { "src": "parts/head.svg",  "pivot": [42, 72] },
@@ -58,6 +62,8 @@
     { "name": "torso",       "parent": "hips",        "pos": [0, -10] },
     { "name": "neck",        "parent": "torso",       "pos": [4, -140] },
     { "name": "head",        "parent": "neck",        "pos": [0, -20] },
+    { "name": "hair_tail_1", "parent": "head",        "pos": [-27, -40], "rot": 30 },  // back of the skull, hangs down-back
+    { "name": "hair_tail_2", "parent": "hair_tail_1", "pos": [0, 58], "rot": 10 },
     { "name": "upper_arm_r", "parent": "torso",       "pos": [6, -128] },
     { "name": "lower_arm_r", "parent": "upper_arm_r", "pos": [0, 80] },
     { "name": "hand_r",      "parent": "lower_arm_r", "pos": [0, 72] },
@@ -73,7 +79,8 @@
     { "name": "foot_l",      "parent": "shin_l",      "pos": [0, 105] },
     { "name": "ik_foot_r",   "parent": "root",        "pos": [10, -14] },   // IK targets = ankles
     { "name": "ik_foot_l",   "parent": "root",        "pos": [-10, -14] },
-    { "name": "fx",          "parent": "root",        "pos": [16, -360] }   // shoulder height: slash arc centre
+    { "name": "fx",          "parent": "root",        "pos": [16, -360] },  // shoulder height: slash arc centre
+    { "name": "sword_drop",  "parent": "root" }                            // world-space bone for a dropped sword
   ],
 
   // legs follow their IK targets; knees bend forward (+1 = lower bone turns clockwise)
@@ -85,6 +92,7 @@
   // ---------------------------------------------------------------- slots: listed BACK to FRONT
   // name = exported layer; bone/part default to the slot name.  z overrides list order (higher = front).
   "slots": [
+    { "name": "hair_tail_2" }, { "name": "hair_tail_1" },        // ponytail behind everything
     { "name": "upper_arm_l" }, { "name": "lower_arm_l" }, { "name": "hand_l", "frame": "open" },
     { "name": "thigh_l" }, { "name": "shin_l" }, { "name": "foot_l" },
     { "name": "hips" },
@@ -95,8 +103,11 @@
     { "name": "eye",   "bone": "head", "pos": [16, -42] },
     { "name": "mouth", "bone": "head", "pos": [22, -20] },
     { "name": "sword", "bone": "weapon", "rot": 90 },        // blade points forward in the rest pose
+    // HANDOFF slot: the same sword art on a root-level bone, hidden until a prop leaves the hand
+    // (defeat): at the release frame "sword" hides, "sword_free" shows at the same world placement
+    { "name": "sword_free", "bone": "sword_drop", "part": "sword", "rot": 90, "visible": false },
     { "name": "upper_arm_r" }, { "name": "lower_arm_r" }, { "name": "hand_r", "frame": "open" },
-    { "name": "fx_slash", "bone": "fx", "visible": false, "z": 100, "scale": 1.8 }
+    { "name": "fx_slash", "bone": "fx", "visible": false, "z": 100, "scale": 1.8, "rot": -25 }
   ],
 
   // ---------------------------------------------------------------- pose library
@@ -155,21 +166,27 @@
       "hips":        { "pos": [-6, 70] },
       "torso":       { "rot": 28 },
       "head":        { "rot": 22 },
-      "upper_arm_r": { "rot": -10 }, "lower_arm_r": { "rot": -10 }, "hand_r": { "frame": "open" },
+      "upper_arm_r": { "rot": -10 }, "lower_arm_r": { "rot": -10 }, "hand_r": { "frame": "fist" },
       "upper_arm_l": { "rot": 5 },  "lower_arm_l": { "rot": -5 },
       "ik_foot_r":   { "pos": [30, 0] },
       "ik_foot_l":   { "pos": [-30, 0] },
+      // hair hangs with gravity: the head is bowed ~50 deg here, so the ponytail counter-rotates
+      // (without this it sticks straight out backwards, rigidly following the skull)
+      "hair_tail_1": { "rot": -45 }, "hair_tail_2": { "rot": -5 },
       "eye":         { "frame": "hurt" },
       "mouth":       { "frame": "open" }
     },
+    // Flat on the back: hips -90 deg, so torso, neck and head lie along the ground (their lowest
+    // ink is 1-5 units above y = 0, like the feet).  Numbers found with a pose probe that reports
+    // each slot's lowest point; check the defeat sheet after any change.
     "down": {
-      "hips":        { "pos": [-40, 200], "rot": -80 },     // pelvis on the ground, body lying backwards
-      "head":        { "rot": 12 },
-      "upper_arm_r": { "rot": -20 }, "lower_arm_r": { "rot": -15 }, "hand_r": { "frame": "open" },
-      "upper_arm_l": { "rot": 15 },  "lower_arm_l": { "rot": -10 }, "hand_l": { "frame": "open" },
-      "weapon":      { "rot": 40 },
-      "ik_foot_r":   { "pos": [120, 0], "rot": -55 },        // feet slide forward on the ground (IK)
-      "ik_foot_l":   { "pos": [95, 0], "rot": -50 },         //   and roll onto the heels (end_rot: target)
+      "hips":        { "pos": [-40, 196], "rot": -90 },
+      "upper_arm_r": { "rot": 10 }, "lower_arm_r": { "rot": -4 }, "hand_r": { "frame": "open" },
+      "upper_arm_l": { "rot": 4 },  "lower_arm_l": { "rot": -2 }, "hand_l": { "frame": "open" },
+      "hair_tail_1": { "rot": 152 }, "hair_tail_2": { "rot": -17 },   // ponytail spread on the ground
+      "ik_foot_r":   { "pos": [120, -4], "rot": -55 },       // feet slide forward on the ground (IK)
+      "ik_foot_l":   { "pos": [95, -5], "rot": -50 },        //   and roll onto the heels (end_rot: target);
+                                                             //   lifted 4-5 so the rolled heels stay above y = 0
       "eye":         { "frame": "closed" },
       "mouth":       { "frame": "open" }
     }

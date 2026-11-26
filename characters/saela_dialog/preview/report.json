@@ -1,0 +1,283 @@
+{
+ "character": "saela_dialog",
+ "build_name": "proto_saela_dialog",
+ "zip": "out/saela_dialog.zip",
+ "zip_bytes": 467741,
+ "texture_format": "dxt5",
+ "atlas_pages": [
+  [
+   2048,
+   1024
+  ]
+ ],
+ "unique_images": 47,
+ "parts": 29,
+ "symbol_frames": 47,
+ "bones": 27,
+ "slots": 30,
+ "element_order": "front_first",
+ "profiles": [
+  "dialog"
+ ],
+ "anims": {
+  "idle_angry": {
+   "frames": 60,
+   "fps": 30.0,
+   "loop": true,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "idle_happy": {
+   "frames": 60,
+   "fps": 30.0,
+   "loop": true,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "idle_neutral": {
+   "frames": 60,
+   "fps": 30.0,
+   "loop": true,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "idle_sad": {
+   "frames": 60,
+   "fps": 30.0,
+   "loop": true,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  }
+ },
+ "exported_anims": [
+  "idle_angry",
+  "idle_happy",
+  "idle_neutral",
+  "idle_sad"
+ ],
+ "warnings": [],
+ "issues": [],
+ "verify": {
+  "zip": "out/saela_dialog.zip",
+  "checks": {
+   "strict_parse": true,
+   "build_bytes_roundtrip": true,
+   "anim_bytes_roundtrip": true,
+   "tex_roundtrip": true,
+   "no_validation_errors": true,
+   "all_anims_present": true,
+   "render_zip_matches_source": true
+  },
+  "entries": {
+   "anim.bin": 506535,
+   "build.bin": 3039,
+   "atlas0.tex": 2097289
+  },
+  "validation_errors": [],
+  "element_order": "front_first",
+  "pixel_diff": {
+   "idle_angry": {
+    "frames_compared": 16,
+    "min_psnr": 47.87,
+    "max_abs": 66.0,
+    "mean_abs": 0.3865,
+    "px_over_16": 629
+   },
+   "idle_happy": {
+    "frames_compared": 16,
+    "min_psnr": 48.63,
+    "max_abs": 66.0,
+    "mean_abs": 0.3491,
+    "px_over_16": 586
+   },
+   "idle_neutral": {
+    "frames_compared": 16,
+    "min_psnr": 48.38,
+    "max_abs": 63.0,
+    "mean_abs": 0.3684,
+    "px_over_16": 609
+   },
+   "idle_sad": {
+    "frames_compared": 16,
+    "min_psnr": 48.44,
+    "max_abs": 67.0,
+    "mean_abs": 0.3636,
+    "px_over_16": 580
+   }
+  },
+  "pixel_diff_worst": {
+   "anim": "idle_angry",
+   "frame": 24,
+   "psnr": 47.867970364068015,
+   "max": 55.0
+  },
+  "pixel_rule": "PSNR >= 32 dB on every compared frame (DXT5 is lossy)",
+  "ok": true
+ },
+ "qa": {
+  "style": {
+   "line_core_max_rgb_p25": 20.0,
+   "stroke_median_units": 1.25,
+   "grain_median": 1.6331962526536414,
+   "grain_p90": 4.286175653882318,
+   "saturation_median": 0.3657142857142857,
+   "accent_hues": 1,
+   "margin_violations": [],
+   "shadow_by_material": {
+    "skin": 0.491,
+    "boot": 0.355,
+    "glove": 0.575,
+    "strap": 0.492,
+    "jacket": 0.501,
+    "suit": 0.645,
+    "pants": 0.565,
+    "metal": 0.66,
+    "sleeve": 0.555,
+    "hair": 0.44,
+    "sash": 0.481
+   },
+   "shadow_coverage": 0.5129043315166021
+  },
+  "motion": {
+   "figure_height": 480.0,
+   "skate": {
+    "idle_angry": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "idle_happy": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "idle_neutral": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "idle_sad": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    }
+   },
+   "idle": {
+    "idle_angry": {
+     "head": [
+      2.6300119154012087,
+      2.8750315929478916
+     ],
+     "max_slot": "shin_r",
+     "max_travel": 5.080601474438929
+    },
+    "idle_happy": {
+     "head": [
+      2.6569923901853416,
+      2.3585445683444277
+     ],
+     "max_slot": "shin_r",
+     "max_travel": 6.189245206868012
+    },
+    "idle_neutral": {
+     "head": [
+      2.6605645912869513,
+      2.4468201737145137
+     ],
+     "max_slot": "shin_r",
+     "max_travel": 6.189245206868012
+    },
+    "idle_sad": {
+     "head": [
+      2.645058104837947,
+      2.754219824446409
+     ],
+     "max_slot": "shin_r",
+     "max_travel": 6.189245206868012
+    }
+   }
+  }
+ },
+ "previews": {
+  "anims": {
+   "idle_angry": {
+    "frames": 60,
+    "size": [
+     246,
+     556
+    ],
+    "scale": 1.0,
+    "gif": "characters/saela_dialog/preview/idle_angry.gif",
+    "gif_bytes": 1649709,
+    "sheet": "characters/saela_dialog/preview/idle_angry_sheet.png"
+   },
+   "idle_happy": {
+    "frames": 60,
+    "size": [
+     262,
+     548
+    ],
+    "scale": 1.0,
+    "gif": "characters/saela_dialog/preview/idle_happy.gif",
+    "gif_bytes": 1618473,
+    "sheet": "characters/saela_dialog/preview/idle_happy_sheet.png"
+   },
+   "idle_neutral": {
+    "frames": 60,
+    "size": [
+     252,
+     548
+    ],
+    "scale": 1.0,
+    "gif": "characters/saela_dialog/preview/idle_neutral.gif",
+    "gif_bytes": 1615431,
+    "sheet": "characters/saela_dialog/preview/idle_neutral_sheet.png"
+   },
+   "idle_sad": {
+    "frames": 60,
+    "size": [
+     254,
+     562
+    ],
+    "scale": 1.0,
+    "gif": "characters/saela_dialog/preview/idle_sad.gif",
+    "gif_bytes": 1633707,
+    "sheet": "characters/saela_dialog/preview/idle_sad_sheet.png"
+   }
+  },
+  "rest_pose": "characters/saela_dialog/preview/rest_pose.png",
+  "parts": "characters/saela_dialog/preview/parts.png",
+  "atlas0": "characters/saela_dialog/preview/atlas0.png"
+ },
+ "timings_s": {
+  "load": 0.01,
+  "build": 4.11,
+  "qa": 2.32,
+  "verify": 3.26,
+  "previews": 19.28
+ }
+}

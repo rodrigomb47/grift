@@ -1,0 +1,18 @@
+// dialog idle (angry): a slow 60-frame breathing loop with a blink; hair and sash drift.
+{
+  "frames": 60,
+  "loop": true,
+  "ease": "sine_inout",
+  "poses": [[0, "talk_angry"]],
+  "tracks": {
+    "hips":        { "y":   [[0, 0], [30, 2.5]] },
+    "torso":       { "rot": [[3, 0], [33, 1.2]] },
+    "head":        { "rot": [[6, 0], [36, -1.5]] },
+    "hair_tail_1": { "rot": [[10, 0], [40, 3]] },
+    "hair_tail_2": { "rot": [[14, 0], [44, 4]] },
+    "side_lock":   { "rot": [[9, 0], [39, 2]] },
+    "ahoge":       { "rot": [[10, 0], [40, -4]] },
+    "sash_1":      { "rot": [[8, 0], [38, 2]] },
+    "eyes":        { "frame": [[0, "angry"], [40, "closed"], [43, "angry"]] }
+  }
+}

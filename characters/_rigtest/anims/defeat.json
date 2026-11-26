@@ -1,4 +1,4 @@
-// defeat: stagger, knees buckle (IK), fall onto the back with a bounce, eyes close.
+// defeat: stagger, knees buckle (IK), fall flat onto the back with a bounce, drop the sword, eyes close.
 // The body falls by moving/rotating the hips; the IK foot targets slide along the ground,
 // so the legs stay planted instead of swinging up with the root.
 {
@@ -12,7 +12,23 @@
   ],
   "tracks": {
     "eye":    { "frame": [[0, "open"], [4, "hurt"], [44, "closed"]] },
-    "mouth":  { "frame": [[0, "closed"], [4, "open"], [50, "closed"]] }
+    "mouth":  { "frame": [[0, "closed"], [4, "open"], [50, "closed"]] },
+    "hand_r": { "frame": [[0, "fist"], [25, "open"]] },           // grip opens as the topple starts
+    // sword HANDOFF at frame 25: the in-hand slot hides, the root-level copy shows at the same world
+    // placement (from `griftanim inspect characters/_rigtest --anim defeat --frame 25`: weapon bone
+    // at (22.1, -118.1), 3.2 deg) and flies in WORLD space: drifts forward, falls with gravity
+    // (quad_in), lands at frame 33, one small bounce, slides to rest at x 185 (blade flat, y -15)
+    "sword":      { "visible": [[0, true], [25, false]] },
+    "sword_free": { "visible": [[0, false], [25, true]] },
+    "sword_drop": {
+      "x":   [[25, 22.1, "sine_out"], [33, 172, "cubic_out"], [38, 185]],
+      "y":   [[25, -118.1, "quad_in"], [33, -15, "quad_out"], [35, -24, "quad_in"], [37, -15]],
+      "rot": [[25, 3.2, "sine_inout"], [30, -10, "sine_inout"], [33, 2, "sine_inout"], [35, -3, "sine_inout"], [37, 0]]
+    },
+    // on top of the "down" pose: the ponytail flops up after the landing and drops back with a bounce
+    "hair_tail_1": { "rot": [[34, 0, "cubic_out"], [38, 14, "bounce_out"], [46, 0]] },
+    "hair_tail_2": { "rot": [[35, 0, "cubic_out"], [40, 18, "bounce_out"], [48, 0]] },
+    "*":      { "tint": [[36, "#ffffff"], [63, "#b4b4c4"]] }      // everything dims a little after the collapse
   },
   "events": { "collapse": 36 },
   "aliases": ["death"]

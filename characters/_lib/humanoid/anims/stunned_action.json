@@ -1,0 +1,35 @@
+// SHARED HUMANOID LIBRARY.  Contract: poses "guard" and "stunned" (the stunned pose should keep the feet
+// where "recoil" leaves them, so hit_mid_pst_stunned needs no slide); bones hips, torso, head,
+// ik_foot_r; slots "eyes" (frames open, half, closed) and "brows" (neutral, worried).
+// Stagger into a daze / dazed sway (loops) / shake it off, exported as stunned_pre / stunned / stunned_pst.
+{
+  "frames": 76,
+  "poses": [
+    [0,  "guard",   "cubic_out"],
+    [10, "stunned", "linear"],
+    [12, "stunned", "linear"],
+    [60, "stunned", "sine_inout"],
+    [72, "guard",   "linear"],
+    [76, "guard"]
+  ],
+  "tracks": {
+    // the front foot hops back onto the stunned stance (lifted) and steps forward again at the end
+    "ik_foot_r": { "y":   [[0, 0, "sine_out"], [3, -12, "quad_in"], [6, 0], [62, 0, "sine_out"], [65, -14, "quad_in"], [68, 0]] },
+    // dazed figure-eight sway, seamless between 12 and 60 (two 24-frame cycles)
+    "hips":      { "x":   [[12, 0, "sine_inout"], [24, -4, "sine_inout"], [36, 0, "sine_inout"], [48, 4, "sine_inout"], [60, 0]],
+                   "y":   [[12, 0, "sine_inout"], [18, 3, "sine_inout"], [24, 0, "sine_inout"], [30, 3, "sine_inout"],
+                           [36, 0, "sine_inout"], [42, 3, "sine_inout"], [48, 0, "sine_inout"], [54, 3, "sine_inout"], [60, 0]] },
+    "torso":     { "rot": [[12, 0, "sine_inout"], [24, 3, "sine_inout"], [36, 0, "sine_inout"], [48, -3, "sine_inout"], [60, 0]] },
+    "head":      { "rot": [[12, 0, "sine_inout"], [27, 8, "sine_inout"], [39, 0, "sine_inout"], [51, -6, "sine_inout"], [60, 0, "linear"],
+                           [63, -9, "sine_inout"], [66, 8, "sine_inout"], [69, -4, "sine_inout"], [72, 0]] },
+    "eyes":      { "frame": [[0, "open"], [4, "closed"], [8, "half"], [30, "closed"], [32, "half"], [50, "closed"], [52, "half"],
+                             [61, "closed"], [66, "open"]] },
+    "brows":     { "frame": [[0, "neutral"], [4, "worried"], [70, "neutral"]] }
+  },
+  "events": { "sfx_cloth": [2, 62] },
+  "segments": {
+    "stunned_pre": [0, 12],
+    "stunned":     { "range": [12, 60], "loop": true },
+    "stunned_pst": [60, 76]
+  }
+}

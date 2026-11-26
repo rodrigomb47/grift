@@ -4,19 +4,29 @@
   "poses": [
     [0,  "guard",  "cubic_out"],
     [9,  "windup", "sine_inout"],
-    [13, "windup", "expo_in"],        // hold the wind-up, then explode into the strike
+    [13, "windup", "cubic_in"],       // hold the wind-up, then accelerate into the strike:
+                                      //   blade at 12 % / 42 % of its travel on frames 15 / 16
     [17, "strike", "back_out"],       // overshoot past the strike pose
     [22, "follow", "cubic_inout"],
     [36, "guard"]
   ],
   "tracks": {
+    // the wind-up hold (9-13) is not a dead freeze: the body sinks and the arm cocks back a little
+    "hips":        { "y":   [[9, 0, "sine_inout"], [13, 3, "cubic_in"], [17, 0]] },
+    "upper_arm_r": { "rot": [[9, 0, "sine_inout"], [13, -5, "cubic_in"], [17, 0]] },
     "sword":    { "z": [[0, 0], [5, -100], [15, 0]] },          // blade goes behind the body during the wind-up
+    // ponytail overlap: lags the wind-up, whips back on the strike, overshoots forward, settles;
+    // the tip (tail_2) runs 2 frames behind tail_1 with ~20 % more swing
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [11, -10, "sine_inout"], [15, -4, "cubic_out"], [19, 30, "sine_inout"],
+                             [25, -12, "sine_inout"], [31, 4, "sine_inout"], [36, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [13, -12, "sine_inout"], [17, -6, "cubic_out"], [21, 36, "sine_inout"],
+                             [27, -16, "sine_inout"], [33, 5, "sine_inout"], [36, 0]] },
     "fx_slash": {
-      "visible": [[0, false], [15, true], [24, false]],
-      "frame":   [[15, 0, "linear"], [19, 3]],                    // flipbook 0..3 over frames 15..19
-      "alpha":   [[15, 1], [19, 1, "cubic_in"], [24, 0]]
+      "visible": [[0, false], [16, true], [24, false]],        // the arc TRAILS the blade: first
+      "frame":   [[16, 0, "linear"], [19, 3]],                    //   shown once the blade moves;
+      "alpha":   [[16, 1], [19, 1, "cubic_in"], [24, 0]]          //   flipbook 0..3 over frames 16..19
     }
   },
-  "events": { "fx": 15, "hit": 17 },
+  "events": { "fx": 16, "hit": 17 },
   "aliases": ["attack1"]
 }

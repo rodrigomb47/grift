@@ -1,5 +1,14 @@
-# Build output from griftanim pack
+# Build output from griftanim pack (zips + anim_meta sidecars); rebuild with `griftanim pack characters/<id>`
 out/
+
+# Python / tool caches
 __pycache__/
 *.pyc
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# scratch renders: `griftanim render` default dirs and `griftanim preview` source renders
+render_*/
+characters/*/preview/source/

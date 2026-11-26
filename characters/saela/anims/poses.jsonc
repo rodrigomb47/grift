@@ -1,0 +1,259 @@
+// Saela pose library (deltas from the rest pose; AUTHORING 8).  Key drawings first, timing in the anims.
+// Facing right.  rot + = clockwise: a hanging limb with rot < 0 swings FORWARD.
+// r5 (art review): guard lower and wider; strike re-keyed as a down-forward cut with the off-hand
+// pulled back; feet are PLANTED unless an anim lifts them (QA skate check); brows are their own part.
+{
+  "poses": {
+    "stand": {},
+    // ready stance: near (sword) foot forward, knees well bent, blade held forward-up (chudan), free hand open
+    "guard": {
+      "hips":        { "pos": [6, 34], "rot": 4 },
+      "torso":       { "rot": 6 },
+      "neck":        { "rot": -3 },
+      "head":        { "rot": -6 },
+      "upper_arm_r": { "rot": -18 }, "lower_arm_r": { "rot": -58 }, "hand_r": { "frame": "grip", "rot": 30 },
+      "upper_arm_l": { "rot": -72 }, "lower_arm_l": { "rot": -28 }, "hand_l": { "frame": "spread", "rot": -18 },
+      "ik_foot_r":   { "pos": [64, 0] },
+      "ik_foot_l":   { "pos": [-84, 0] },
+      "hair_tail_1": { "rot": -6 }, "hair_tail_2": { "rot": 4 },
+      "sash_1":      { "rot": 12 }, "sash_2": { "rot": 8 },
+      "brows":       { "frame": "neutral" }
+    },
+    // ---- attack: overhead diagonal cut.  Wind-up = weight on the back foot, blade cocked behind the head.
+    "windup": {
+      "extends": "guard",
+      "hips":        { "pos": [-10, 38], "rot": -2 },
+      "torso":       { "rot": -9 },
+      "neck":        { "rot": 2 },
+      "head":        { "rot": 2 },
+      "upper_arm_r": { "rot": -205 }, "lower_arm_r": { "rot": -40 }, "hand_r": { "frame": "grip", "rot": 40 },
+      "upper_arm_l": { "rot": -55 }, "lower_arm_l": { "rot": -70 }, "hand_l": { "frame": "fist", "rot": 0 },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "grit" }
+    },
+    // contact (r5): blade ~35 deg below horizontal pointing down-forward, arm extended down-forward,
+    // torso pitched forward with the near shoulder driving, head following the blade; the off-hand is
+    // pulled back to the hip for counterbalance; the front foot has stepped 40 forward, back foot pinned
+    "strike": {
+      "extends": "guard",
+      "hips":        { "pos": [34, 46], "rot": 10 },
+      "torso":       { "rot": 24 },
+      "neck":        { "rot": -4 },
+      "head":        { "rot": 4 },
+      "upper_arm_r": { "rot": -62 }, "lower_arm_r": { "rot": -27 }, "hand_r": { "frame": "grip", "rot": 25 },
+      "weapon":      { "rot": 65 },
+      "upper_arm_l": { "rot": 72 }, "lower_arm_l": { "rot": -34 }, "hand_l": { "frame": "fist", "rot": -10 },
+      "ik_foot_r":   { "pos": [104, 0] },
+      "ik_foot_l":   { "pos": [-84, 0] },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "shout" }
+    },
+    // follow-through (r5): blade carries on down to low-front, OUTSIDE the front leg; chest stays up
+    "follow": {
+      "extends": "strike",
+      "hips":        { "pos": [36, 48], "rot": 8 },
+      "torso":       { "rot": 14 },
+      "head":        { "rot": 0 },
+      "upper_arm_r": { "rot": -44 }, "lower_arm_r": { "rot": -30 }, "hand_r": { "frame": "grip", "rot": 30 },
+      "weapon":      { "rot": 72 },
+      "mouth":       { "frame": "grit" }
+    },
+    // recovery start: body back over the hips, but the front foot is still out (it steps back with a lift)
+    "recover": {
+      "extends": "guard",
+      "hips":        { "pos": [22, 38], "rot": 6 },
+      "ik_foot_r":   { "pos": [104, 0] }
+    },
+    // ---- hit: jerked back, guard thrown open, pain face; the front foot hops back 12 (the anim lifts it)
+    "recoil": {
+      "extends": "guard",
+      "hips":        { "pos": [-20, 40], "rot": -7 },
+      "torso":       { "rot": -16 },
+      "neck":        { "rot": -5 },
+      "head":        { "rot": -14 },
+      "upper_arm_r": { "rot": 12 }, "lower_arm_r": { "rot": -30 }, "hand_r": { "frame": "grip", "rot": 30 },
+      "upper_arm_l": { "rot": 25 }, "lower_arm_l": { "rot": -35 }, "hand_l": { "frame": "open", "rot": 10 },
+      "ik_foot_r":   { "pos": [52, 0] },
+      "eyes":        { "frame": "hurt" }, "brows": { "frame": "knit" },
+      "mouth":       { "frame": "hurt" }
+    },
+    // guard again, but the front foot still where the hop left it (steps forward with a lift)
+    "recoil_settle": {
+      "extends": "guard",
+      "hips":        { "pos": [0, 36], "rot": 2 },
+      "ik_foot_r":   { "pos": [52, 0] }
+    },
+    // ---- defeat: stagger back, drop to one knee leaning on the blade, collapse onto the back
+    "stagger": {
+      "extends": "recoil",
+      "hips":        { "pos": [-30, 52], "rot": -10 },
+      "torso":       { "rot": -20 },
+      "head":        { "rot": -18 },
+      "upper_arm_r": { "rot": 20 }, "lower_arm_r": { "rot": -15 },
+      "upper_arm_l": { "rot": 40 }, "lower_arm_l": { "rot": -20 },
+      "ik_foot_r":   { "pos": [16, 0] },
+      "ik_foot_l":   { "pos": [-84, 0] }
+    },
+    "kneel": {
+      "hips":        { "pos": [-12, 104], "rot": 4 },
+      "torso":       { "rot": 24 },
+      "neck":        { "rot": 10 },
+      "head":        { "rot": 18 },
+      "upper_arm_r": { "rot": -42 }, "lower_arm_r": { "rot": -10 }, "hand_r": { "frame": "grip", "rot": -10 },
+      "weapon":      { "rot": 75 },                              // blade planted point-down in front
+      "upper_arm_l": { "rot": 8 }, "lower_arm_l": { "rot": -12 }, "hand_l": { "frame": "open" },
+      "ik_foot_r":   { "pos": [40, 0] },
+      "ik_foot_l":   { "pos": [-124, -22], "rot": 60 },           // back knee on the ground, toes down
+      "hair_tail_1": { "rot": -40 }, "hair_tail_2": { "rot": -8 },  // hair hangs with gravity (head bowed ~50)
+      "sash_1":      { "rot": -10 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "worried" },
+      "mouth":       { "frame": "hurt" }
+    },
+    // flat on the back, head to the left (she falls backwards); hips -90 so torso, neck and head
+    // lie along the ground.  Numbers checked with `griftanim inspect --pose down` (ink bottoms ~ -5..+3).
+    "down": {
+      "hips":        { "pos": [-60, 192], "rot": -90 },
+      "head":        { "rot": 4 },
+      "upper_arm_r": { "rot": -8 }, "lower_arm_r": { "rot": -8 }, "hand_r": { "frame": "open", "rot": 10 },
+      "upper_arm_l": { "rot": 12 }, "lower_arm_l": { "rot": -8 }, "hand_l": { "frame": "open" },
+      "ik_foot_r":   { "pos": [150, -6], "rot": -70 },
+      "ik_foot_l":   { "pos": [118, -8], "rot": -60 },
+      "hair_tail_1": { "rot": 126 }, "hair_tail_2": { "rot": 55 },   // ponytail spread on the ground (inspect --want)
+      "side_lock":   { "rot": 30 },
+      "sash_1":      { "rot": -10 }, "sash_2": { "rot": 14 },
+      "eyes":        { "frame": "closed" }, "brows": { "frame": "soft" },
+      "mouth":       { "frame": "hurt" }
+    },
+    // ---- signature "Breakwater": coil low like a wave drawing back (ebb), then a rising cut that
+    // throws up a lumin crest (flow).  ebb_coil = deep wide crouch, blade trailing low behind.
+    // r5: the feet stay where the guard put them while she coils (no sliding); the front foot only
+    // rolls onto its toes in the release, the back leg extends behind (lifted, so it may move).
+    "ebb_coil": {
+      "hips":        { "pos": [-16, 60], "rot": 8 },
+      "torso":       { "rot": 24 },
+      "neck":        { "rot": -8 },
+      "head":        { "rot": -16 },
+      "upper_arm_r": { "rot": 38 }, "lower_arm_r": { "rot": -12 }, "hand_r": { "frame": "grip", "rot": -20 },
+      "weapon":      { "rot": 95 },                              // blade trails low behind her
+      "upper_arm_l": { "rot": -75 }, "lower_arm_l": { "rot": -5 }, "hand_l": { "frame": "spread", "rot": 50 },
+      "ik_foot_r":   { "pos": [64, 0] },
+      "ik_foot_l":   { "pos": [-84, 0] },
+      "hair_tail_1": { "rot": 10 }, "hair_tail_2": { "rot": 8 },
+      "sash_1":      { "rot": 24 }, "sash_2": { "rot": 16 },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "grit" }
+    },
+    // crest (r5 "release of a rising cut"): up on the front foot's toes, back leg extended behind and
+    // off the ground, chest open and arched back, head up with a smirk, free arm flung back and down,
+    // blade a little forward of vertical
+    "crest": {
+      "hips":        { "pos": [30, 2], "rot": -8 },
+      "torso":       { "rot": -12 },
+      "neck":        { "rot": -6 },
+      "head":        { "rot": -12 },
+      "upper_arm_r": { "rot": -150 }, "lower_arm_r": { "rot": -14 }, "hand_r": { "frame": "grip", "rot": 10 },
+      "weapon":      { "rot": 94 },                              // blade ~10 deg forward of vertical
+      "upper_arm_l": { "rot": 62 }, "lower_arm_l": { "rot": -18 }, "hand_l": { "frame": "spread", "rot": 30 },
+      "ik_foot_r":   { "pos": [64, -12], "rot": 24 },            // heel up, toes still on the ground
+      "ik_foot_l":   { "pos": [-70, -50], "rot": 50 },           // back leg extended and lifted behind (in reach)
+      "hair_tail_1": { "rot": 18 }, "hair_tail_2": { "rot": 14 },
+      "sash_1":      { "rot": 30 }, "sash_2": { "rot": 20 },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "shout" }
+    },
+    "crest_hold": {
+      "extends": "crest",
+      "hips":        { "pos": [31, 1], "rot": -9 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "neutral" },
+      "mouth":       { "frame": "smirk" }
+    },
+    // back on both feet after the crest (the lifted back foot comes down straight into the guard spot)
+    "crest_land": {
+      "extends": "guard",
+      "hips":        { "pos": [-4, 36], "rot": 2 }
+    },
+    // ---- defend (guard up): blade raised across the body, forearm braced, crouched behind it
+    "defend": {
+      "extends": "guard",
+      "hips":        { "pos": [-6, 46], "rot": 2 },
+      "torso":       { "rot": -4 },
+      "neck":        { "rot": 2 },
+      "head":        { "rot": 4 },
+      "upper_arm_r": { "rot": -56 }, "lower_arm_r": { "rot": -100 }, "hand_r": { "frame": "grip", "rot": 50 },
+      "weapon":      { "rot": 30 },                              // blade up and slightly forward
+      "upper_arm_l": { "rot": -40 }, "lower_arm_l": { "rot": -92 }, "hand_l": { "frame": "open", "rot": -30 },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "grit" }
+    },
+    // ---- stunned: dazed, blade sagging, weight slumped back, head lolling
+    "stunned": {
+      "extends": "guard",
+      "hips":        { "pos": [-8, 44], "rot": -4 },
+      "torso":       { "rot": 14 },
+      "neck":        { "rot": 10 },
+      "head":        { "rot": 16 },
+      "upper_arm_r": { "rot": 6 }, "lower_arm_r": { "rot": -24 }, "hand_r": { "frame": "grip", "rot": 8 },
+      "weapon":      { "rot": 52 },                              // point drooping toward the ground
+      "upper_arm_l": { "rot": 10 }, "lower_arm_l": { "rot": -20 }, "hand_l": { "frame": "open", "rot": 10 },
+      "ik_foot_r":   { "pos": [52, 0] },                         // where recoil's hop left it
+      "hair_tail_1": { "rot": -12 }, "hair_tail_2": { "rot": -6 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "worried" },
+      "mouth":       { "frame": "hurt" }
+    },
+    // ---- steps (in place: the engine is expected to move the fighter; INFERRED, INTEGRATION 5.3)
+    "lean_fwd": {
+      "extends": "guard",
+      "hips":        { "pos": [18, 40], "rot": 8 },
+      "torso":       { "rot": 10 }
+    },
+    "lean_back": {
+      "extends": "guard",
+      "hips":        { "pos": [-12, 38], "rot": -2 },
+      "torso":       { "rot": 0 }
+    },
+    // ---- taunt: "reading the tide" - blade lowered and relaxed, off-hand sweeping palm-out, smug
+    "taunt_read": {
+      "extends": "guard",
+      "hips":        { "pos": [0, 30], "rot": -2 },
+      "torso":       { "rot": -4 },
+      "neck":        { "rot": -6 },
+      "head":        { "rot": -10 },
+      "upper_arm_r": { "rot": 8 }, "lower_arm_r": { "rot": -36 }, "hand_r": { "frame": "grip", "rot": 20 },
+      "weapon":      { "rot": 40 },
+      "upper_arm_l": { "rot": -95 }, "lower_arm_l": { "rot": -10 }, "hand_l": { "frame": "spread", "rot": -40 },
+      "eyes":        { "frame": "half" }, "brows": { "frame": "raised" },
+      "mouth":       { "frame": "smirk" }
+    },
+    // ---- surrender: sword point down to the ground, off-hand raised open, head bowed
+    "yield": {
+      "extends": "guard",
+      "hips":        { "pos": [-6, 30], "rot": 0 },
+      "torso":       { "rot": 10 },
+      "neck":        { "rot": 8 },
+      "head":        { "rot": 14 },
+      "upper_arm_r": { "rot": -6 }, "lower_arm_r": { "rot": -14 }, "hand_r": { "frame": "grip", "rot": -14 },
+      "weapon":      { "rot": 96 },
+      "upper_arm_l": { "rot": -128 }, "lower_arm_l": { "rot": -34 }, "hand_l": { "frame": "spread", "rot": -10 },
+      "eyes":        { "frame": "closed" }, "brows": { "frame": "worried" },
+      "mouth":       { "frame": "neutral" }
+    },
+    // ---- riposte: a short straight thrust from the defend guard
+    "thrust": {
+      "extends": "guard",
+      "hips":        { "pos": [26, 42], "rot": 8 },
+      "torso":       { "rot": 16 },
+      "head":        { "rot": 0 },
+      "upper_arm_r": { "rot": -84 }, "lower_arm_r": { "rot": -6 }, "hand_r": { "frame": "grip", "rot": 0 },
+      "weapon":      { "rot": 66 },                              // blade level with the arm line
+      "upper_arm_l": { "rot": 30 }, "lower_arm_l": { "rot": -50 }, "hand_l": { "frame": "fist" },
+      "ik_foot_r":   { "pos": [90, 0] },
+      "eyes":        { "frame": "angry" }, "brows": { "frame": "angry" },
+      "mouth":       { "frame": "shout" }
+    },
+    "thrust_recover": {
+      "extends": "guard",
+      "hips":        { "pos": [16, 38], "rot": 6 },
+      "ik_foot_r":   { "pos": [90, 0] }
+    }
+  }
+}

@@ -1,9 +1,13 @@
-// hit: red flash on every slot, knock-back, hurt face, recover to guard.
+// hit: red flash on every slot, knock-back, head squash, ponytail whip, hurt face, recover to guard.
 {
   "frames": 20,
   "poses": [[0, "guard", "cubic_out"], [3, "recoil", "sine_inout"], [8, "recoil", "cubic_inout"], [20, "guard"]],
   "tracks": {
     "root": { "x": [[0, 0], [3, -16, "cubic_out"], [10, -10, "cubic_inout"], [20, 0]] },
+    "head": { "scale": [[0, 1, "cubic_out"], [2, [1.07, 0.93], "sine_inout"], [7, 1]] },     // squash on impact
+    // the body is jerked back, the ponytail lags: swings forward (-), back (+), settles; tip 2 frames later
+    "hair_tail_1": { "rot": [[0, 0, "cubic_out"], [3, -28, "sine_inout"], [8, 14, "sine_inout"], [13, -5, "sine_inout"], [20, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "cubic_out"], [5, -30, "sine_inout"], [10, 18, "sine_inout"], [15, -6, "sine_inout"], [20, 0]] },
     "*":    { "add": [[0, [0.85, 0.2, 0.2, 0]], [3, [0.45, 0.1, 0.1, 0], "cubic_out"], [8, [0, 0, 0, 0]]] }
   },
   "events": { "impact": 0 },

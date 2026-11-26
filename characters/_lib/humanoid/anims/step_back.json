@@ -1,0 +1,15 @@
+// SHARED HUMANOID LIBRARY.  Contract: poses "guard" and "lean_back"; bones ik_foot_r, ik_foot_l.
+// The mirror of step_forward: the back foot lifts first, then the front foot follows.  IN PLACE (INFERRED).
+{
+  "frames": 14,
+  "poses": [
+    [0,  "guard",     "sine_inout"],
+    [5,  "lean_back", "sine_inout"],
+    [14, "guard"]
+  ],
+  "tracks": {
+    "ik_foot_l": { "y": [[0, 0, "sine_out"], [3, -18, "quad_in"], [6, 0]], "rot": [[0, 0], [3, 12], [6, 0]] },
+    "ik_foot_r": { "y": [[5, 0, "sine_out"], [8, -18, "quad_in"], [11, 0]], "rot": [[5, 0], [8, -10], [11, 0]] }
+  },
+  "events": { "sfx_step": [6, 11] }
+}

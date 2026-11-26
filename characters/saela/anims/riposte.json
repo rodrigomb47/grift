@@ -1,0 +1,24 @@
+// riposte (Tier 2, counters): from the raised guard, a short straight thrust with a lifted lunge step,
+// then the front foot steps back in (lifted) to guard.  Hit on frame 7.
+{
+  "frames": 26,
+  "poses": [
+    [0,  "defend",         "linear"],
+    [3,  "defend",         "cubic_in"],
+    [7,  "thrust",         "back_out"],
+    [12, "thrust",         "sine_inout"],
+    [14, "thrust_recover", "sine_inout"],
+    [19, "guard",          "sine_inout"],
+    [26, "guard"]
+  ],
+  "tracks": {
+    "ik_foot_r":   { "y":   [[3, 0, "sine_out"], [5, -18, "quad_in"], [7, 0], [14, 0, "sine_out"], [16.5, -16, "quad_in"], [19, 0]] },
+    "head":        { "rot": [[3, 0], [6, 4, "cubic_out"], [10, -2, "sine_inout"], [14, 0]] },
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [5, -10, "cubic_out"], [10, 18, "sine_inout"], [16, -6, "sine_inout"], [24, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [7, -12, "cubic_out"], [12, 22, "sine_inout"], [18, -8, "sine_inout"], [26, 0]] },
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [6, -8, "sine_inout"], [12, 20, "sine_inout"], [19, -5, "sine_inout"], [26, 0]] },
+    "sash_2":      { "rot": [[0, 0, "sine_inout"], [8, -10, "sine_inout"], [14, 24, "sine_inout"], [21, -6, "sine_inout"], [26, 0]] },
+    "sword":       { "add": [[5, [0, 0, 0, 0]], [7, [0.08, 0.24, 0.24, 0]], [13, [0, 0, 0, 0]]] }
+  },
+  "events": { "hit": 7, "sfx_whoosh": 6, "sfx_step": [7, 19] }
+}

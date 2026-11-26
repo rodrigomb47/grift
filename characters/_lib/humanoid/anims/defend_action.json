@@ -1,0 +1,26 @@
+// SHARED HUMANOID LIBRARY (characters/_lib/humanoid; AUTHORING 9.6).  Contract: the character defines the
+// poses "guard" and "defend"; bones hips, torso, head; slot "eyes" (frame "open") and "brows" (frames
+// "neutral", "angry").  Include it with  "anim_files": [..., "../_lib/humanoid/anims/*.json"].
+// Guard up / hold / guard down, exported as Klei's defend_pre / defend (loops) / defend_pst.
+{
+  "frames": 52,
+  "poses": [
+    [0,  "guard",  "cubic_out"],
+    [6,  "defend", "linear"],
+    [8,  "defend", "linear"],
+    [40, "defend", "sine_inout"],
+    [52, "guard"]
+  ],
+  "tracks": {
+    // braced breathing inside the hold: seamless between 8 and 40
+    "hips":  { "y":   [[0, 0, "cubic_out"], [3, 4, "sine_inout"], [8, 0, "sine_inout"], [24, 5, "sine_inout"], [40, 0]] },
+    "torso": { "rot": [[8, 0, "sine_inout"], [24, -2, "sine_inout"], [40, 0]] },
+    "head":  { "rot": [[8, 0, "sine_inout"], [26, 2, "sine_inout"], [40, 0]] }
+  },
+  "events": { "sfx_cloth": [1, 41] },
+  "segments": {
+    "defend_pre": [0, 8],
+    "defend":     { "range": [8, 40], "loop": true },
+    "defend_pst": [40, 52]
+  }
+}

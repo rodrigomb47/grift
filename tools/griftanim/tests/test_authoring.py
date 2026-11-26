@@ -331,3 +331,106 @@ def test_cli_pack_unpacked_dir_with_o(tmp_path):
         for n in ("anim.bin", "build.bin", "atlas0.tex"):
             assert a.read(n) == b.read(n)
     assert main(["pack", str(tmp_path / "u")]) == 2                  # unpacked dirs need an output path
+
+
+# ---------------------------------------------------------------- channels the fixture anims do not use
+def test_bone_scale_skew_and_slot_tint_channels(tmp_path):
+    """bone scale/sx/skew (pose + track layering, inherited by children), slot + global tint/alpha,
+    a mirrored slot (negative determinant) - baked exactly and rendered from the zip like the source."""
+    from griftanim.bake import local_matrix, mul
+    extra = {"poses": {"up": {"arm": {"rot": -90}}, "squash": {"body": {"scale": [1, 0.5]}}},
+             "slots": [{"name": "body"}, {"name": "arm"},
+                       {"name": "gem", "bone": "body", "pos": [0, -50], "scale": [-1, 1]}]}
+    anims = {"a": {"frames": 3, "poses": [[0, "rest"], [2, "squash"]],
+                   "tracks": {"body": {"sx": [[0, 2]], "skew": [[0, 10], [2, 30]]},
+                              "arm": {"tint": [[0, "#ff8000"]]},
+                              "*": {"tint": [[0, [0.5, 1, 1]]], "alpha": [[0, 0.5]]}}}}
+    root = write_character(tmp_path / "c", extra=extra, anims=anims)
+    c = load_character(root)
+    rig = Rig(c)
+    for t, scale, skew in ((2, (2.0, 0.5), 30.0), (1, (2.0, 0.75), 20.0)):
+        p = rig.evaluate("a", t)
+        want = local_matrix((0, 0), 0.0, skew, scale)                 # pose multiplies, track multiplies/adds
+        assert p.bones["body"] == pytest.approx(want)
+        assert p.bones["arm"] == pytest.approx(mul(want, local_matrix((20, -80), 0.0, 0.0, (1, 1))))
+    p = rig.evaluate("a", 2)
+    by = {s.name: s for s in p.slots}
+    assert by["arm"].mult == pytest.approx((0.5, 0x80 / 255, 0.0, 0.5))   # slot tint x global tint, alpha
+    assert by["body"].mult == pytest.approx((0.5, 1.0, 1.0, 0.5))
+    g = by["gem"].matrix
+    assert g[0] * g[3] - g[1] * g[2] < 0                                 # mirrored
+    anim = bake_anims(c, rig).anim("a")
+    el = {e.layer: e for e in anim.frames[2].elements}
+    assert el["gem"].matrix[0] * el["gem"].matrix[3] - el["gem"].matrix[1] * el["gem"].matrix[2] < 0
+    assert el["arm"].mult == pytest.approx(by["arm"].mult)
+    res = compile_character(root, tmp_path / "s.zip", CompileOptions(fmt="bgra", previews=False, verify_frames=None,
+                                                                    encoder="numpy"))
+    assert res.ok and res.verify["checks"]["render_zip_matches_source"], res.verify
+
+
+def test_pose_report_and_solver(tmp_path):
+    from griftanim.bake import pose_anim, solve_local_delta
+    from griftanim.preview import format_pose_report, pose_report
+    c = _char(tmp_path)
+    rasters = rasterize_character(c)
+    rig = Rig(c)
+    rep = pose_report(c, rasters, rig)                                   # rest pose
+    body = next(e for e in rep["slots"] if e["slot"] == "body")
+    # body.svg: rect y 5..95 with a 3-unit stroke, pivot (30, 95): ink from y -91.5 to about +1.5
+    assert body["top"] == pytest.approx(-91.5, abs=1.0) and body["bottom"] == pytest.approx(1.5, abs=1.0)
+    assert body["x0"] == pytest.approx(-26.5, abs=1.0) and body["x1"] == pytest.approx(26.5, abs=1.0)
+    assert rep["lowest"]["slot"] == "body" and "lowest ink: body" in format_pose_report(rep)
+    # solver round trip: put the arm's origin at (50, -30) with its +x axis at 45 deg
+    d = solve_local_delta(c, rig.evaluate(None), "arm", 50, -30, 45)
+    c.poses["probe"] = {("bone", "arm", "pos"): tuple(d["pos"]), ("bone", "arm", "rot"): d["rot"]}
+    m = Rig(c).evaluate(pose_anim(c, "probe"), 0).bones["arm"]
+    assert m[4:] == pytest.approx((50, -30), abs=1e-9)
+    assert math.degrees(math.atan2(m[1], m[0])) == pytest.approx(45)
+    with pytest.raises(KeyError):
+        pose_anim(c, "nope")
+
+
+@needs_rigtest
+def test_rigtest_ground_contact():
+    """No ink more than 4 units below the ground line in ANY frame of any anim, and the defeat end
+    pose lies ON the ground (body, sword and ponytail bottoms within -6..+4 of y = 0)."""
+    from griftanim.preview import pose_report
+    c = load_character(RIGTEST)
+    rasters = rasterize_character(c)
+    rig = Rig(c)
+    for a in c.anims.values():
+        for k in range(a.frames):
+            lo = pose_report(c, rasters, rig, anim=a.name, t=k)["lowest"]
+            assert lo["y"] <= 4.0, (a.name, k, lo)
+    by = {e["slot"]: e for e in pose_report(c, rasters, rig, anim="defeat", t=63)["slots"]}
+    assert "sword" not in by                                             # handed off to sword_free
+    for s in ("head", "torso", "hips", "sword_free", "hair_tail_1", "hair_tail_2", "hand_r", "hand_l"):
+        assert -6.0 <= by[s]["bottom"] <= 4.0, (s, by[s]["bottom"])
+    # the handoff is seamless: the free copy appears exactly where the held sword was
+    held = next(e for e in pose_report(c, rasters, rig, anim="defeat", t=24.999)["slots"] if e["slot"] == "sword")
+    free = next(e for e in pose_report(c, rasters, rig, anim="defeat", t=25)["slots"] if e["slot"] == "sword_free")
+    assert [free[k] for k in ("x0", "x1", "top", "bottom")] == pytest.approx(
+        [held[k] for k in ("x0", "x1", "top", "bottom")], abs=1.5)
+
+
+def test_cli_inspect(tmp_path, capsys):
+    from griftanim.cli import main
+    root = write_character(tmp_path / "c")
+    assert main(["inspect", str(root), "--anim", "swing", "--frame", "6", "--want", "arm=10,-20,90"]) == 0
+    out = capsys.readouterr().out
+    assert "slots, front to back" in out and "want arm at [10.0, -20.0, 90.0]" in out and '"rot"' in out
+    assert main(["inspect", str(root), "--pose", "up", "--json"]) == 0
+    rep = json.loads(capsys.readouterr().out)
+    assert rep["what"] == "pose 'up'" and "arm" in rep["bones"] and rep["want"] == []
+    assert main(["inspect", str(root), "--pose", "nope"]) == 1
+    assert main(["inspect", str(root), "--want", "nobone=1,2"]) == 1
+
+
+def test_render_to_files_names_frames_by_anim_frame(tmp_path):
+    from pathlib import Path
+    from griftanim.render import Renderer, RenderOptions, render_to_files
+    root = write_character(tmp_path / "c")
+    res = compile_character(root, tmp_path / "a.zip", CompileOptions(previews=False, verify=False, encoder="numpy"))
+    w = render_to_files(Renderer(AnimBank.load(res.zip_path)), ["swing"], tmp_path / "r",
+                        RenderOptions(max_size=200), formats=("png", "sheet"), frames=[7, 99, 2])
+    assert [Path(p).name for p in w["png"]] == ["swing_0007.png", "swing_0002.png"]   # 99 is out of range

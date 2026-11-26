@@ -1,0 +1,1021 @@
+{
+ "character": "saela",
+ "build_name": "proto_saela",
+ "zip": "out/saela.zip",
+ "zip_bytes": 381202,
+ "texture_format": "dxt5",
+ "atlas_pages": [
+  [
+   1024,
+   1024
+  ]
+ ],
+ "unique_images": 47,
+ "parts": 29,
+ "symbol_frames": 47,
+ "bones": 27,
+ "slots": 30,
+ "element_order": "front_first",
+ "profiles": [
+  "combat"
+ ],
+ "anims": {
+  "attack": {
+   "frames": 36,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     8,
+     "sfx_cloth"
+    ],
+    [
+     13,
+     "sfx_whoosh"
+    ],
+    [
+     14,
+     "fx"
+    ],
+    [
+     15,
+     "hit"
+    ],
+    [
+     15,
+     "sfx_step"
+    ],
+    [
+     31,
+     "sfx_step"
+    ]
+   ],
+   "segments": {
+    "attack_pre": [
+     0,
+     11
+    ],
+    "attack1": [
+     0,
+     36
+    ],
+    "attack": [
+     11,
+     21
+    ],
+    "attack_pst": [
+     21,
+     36
+    ]
+   }
+  },
+  "breakwater": {
+   "frames": 60,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     8,
+     "charge"
+    ],
+    [
+     24,
+     "sfx_whoosh"
+    ],
+    [
+     25,
+     "fx_wave"
+    ],
+    [
+     26,
+     "hit"
+    ],
+    [
+     26,
+     "sfx_impact"
+    ],
+    [
+     50,
+     "sfx_land"
+    ],
+    [
+     56,
+     "end"
+    ]
+   ],
+   "segments": null
+  },
+  "defeat": {
+   "frames": 64,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [
+    "death"
+   ],
+   "events": [
+    [
+     0,
+     "impact"
+    ],
+    [
+     0,
+     "sfx_impact"
+    ],
+    [
+     22,
+     "knee"
+    ],
+    [
+     32,
+     "release"
+    ],
+    [
+     46,
+     "collapse"
+    ],
+    [
+     46,
+     "sfx_land"
+    ]
+   ],
+   "segments": null
+  },
+  "hit": {
+   "frames": 24,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     0,
+     "impact"
+    ],
+    [
+     0,
+     "sfx_impact"
+    ],
+    [
+     16,
+     "sfx_step"
+    ]
+   ],
+   "segments": {
+    "hit_mid": [
+     0,
+     8
+    ],
+    "hit_mid_pst_idle": [
+     8,
+     24
+    ]
+   }
+  },
+  "idle": {
+   "frames": 48,
+   "fps": 30.0,
+   "loop": true,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "riposte": {
+   "frames": 26,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     6,
+     "sfx_whoosh"
+    ],
+    [
+     7,
+     "hit"
+    ],
+    [
+     7,
+     "sfx_step"
+    ],
+    [
+     19,
+     "sfx_step"
+    ]
+   ],
+   "segments": null
+  },
+  "surrender": {
+   "frames": 32,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     4,
+     "sfx_cloth"
+    ]
+   ],
+   "segments": null
+  },
+  "taunt": {
+   "frames": 40,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     9,
+     "sfx_cloth"
+    ],
+    [
+     12,
+     "sfx_whoosh"
+    ]
+   ],
+   "segments": null
+  },
+  "defend_action": {
+   "frames": 52,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     1,
+     "sfx_cloth"
+    ],
+    [
+     41,
+     "sfx_cloth"
+    ]
+   ],
+   "segments": {
+    "defend_pre": [
+     0,
+     8
+    ],
+    "defend": [
+     8,
+     40
+    ],
+    "defend_pst": [
+     40,
+     52
+    ]
+   }
+  },
+  "hit_mid_pst_stunned": {
+   "frames": 16,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "step_back": {
+   "frames": 14,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     6,
+     "sfx_step"
+    ],
+    [
+     11,
+     "sfx_step"
+    ]
+   ],
+   "segments": null
+  },
+  "step_forward": {
+   "frames": 14,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     6,
+     "sfx_step"
+    ],
+    [
+     11,
+     "sfx_step"
+    ]
+   ],
+   "segments": null
+  },
+  "stunned_action": {
+   "frames": 76,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [
+    [
+     2,
+     "sfx_cloth"
+    ],
+    [
+     62,
+     "sfx_cloth"
+    ]
+   ],
+   "segments": {
+    "stunned_pre": [
+     0,
+     12
+    ],
+    "stunned": [
+     12,
+     60
+    ],
+    "stunned_pst": [
+     60,
+     76
+    ]
+   }
+  }
+ },
+ "exported_anims": [
+  "attack_pre",
+  "attack1",
+  "attack",
+  "attack_pst",
+  "breakwater",
+  "defeat",
+  "death",
+  "hit_mid",
+  "hit_mid_pst_idle",
+  "idle",
+  "riposte",
+  "surrender",
+  "taunt",
+  "defend_pre",
+  "defend",
+  "defend_pst",
+  "hit_mid_pst_stunned",
+  "step_back",
+  "step_forward",
+  "stunned_pre",
+  "stunned",
+  "stunned_pst"
+ ],
+ "warnings": [],
+ "issues": [],
+ "verify": {
+  "zip": "out/saela.zip",
+  "checks": {
+   "strict_parse": true,
+   "build_bytes_roundtrip": true,
+   "anim_bytes_roundtrip": true,
+   "tex_roundtrip": true,
+   "no_validation_errors": true,
+   "all_anims_present": true,
+   "render_zip_matches_source": true
+  },
+  "entries": {
+   "anim.bin": 1270328,
+   "build.bin": 3032,
+   "atlas0.tex": 1048713
+  },
+  "validation_errors": [],
+  "element_order": "front_first",
+  "pixel_diff": {
+   "attack_pre": {
+    "frames_compared": 11,
+    "min_psnr": 49.84,
+    "max_abs": 77.0,
+    "mean_abs": 0.1909,
+    "px_over_16": 1177
+   },
+   "attack1": {
+    "frames_compared": 16,
+    "min_psnr": 50.82,
+    "max_abs": 75.0,
+    "mean_abs": 0.1503,
+    "px_over_16": 1642
+   },
+   "attack": {
+    "frames_compared": 10,
+    "min_psnr": 51.15,
+    "max_abs": 73.0,
+    "mean_abs": 0.148,
+    "px_over_16": 967
+   },
+   "attack_pst": {
+    "frames_compared": 15,
+    "min_psnr": 47.61,
+    "max_abs": 82.0,
+    "mean_abs": 0.3165,
+    "px_over_16": 1654
+   },
+   "breakwater": {
+    "frames_compared": 16,
+    "min_psnr": 50.59,
+    "max_abs": 81.0,
+    "mean_abs": 0.1631,
+    "px_over_16": 1600
+   },
+   "defeat": {
+    "frames_compared": 16,
+    "min_psnr": 50.62,
+    "max_abs": 70.0,
+    "mean_abs": 0.1484,
+    "px_over_16": 1370
+   },
+   "hit_mid": {
+    "frames_compared": 8,
+    "min_psnr": 48.57,
+    "max_abs": 69.0,
+    "mean_abs": 0.2442,
+    "px_over_16": 676
+   },
+   "hit_mid_pst_idle": {
+    "frames_compared": 16,
+    "min_psnr": 48.08,
+    "max_abs": 92.0,
+    "mean_abs": 0.284,
+    "px_over_16": 1675
+   },
+   "idle": {
+    "frames_compared": 16,
+    "min_psnr": 47.27,
+    "max_abs": 74.0,
+    "mean_abs": 0.3556,
+    "px_over_16": 1719
+   },
+   "riposte": {
+    "frames_compared": 16,
+    "min_psnr": 49.15,
+    "max_abs": 90.0,
+    "mean_abs": 0.2309,
+    "px_over_16": 1673
+   },
+   "surrender": {
+    "frames_compared": 16,
+    "min_psnr": 47.49,
+    "max_abs": 71.0,
+    "mean_abs": 0.3192,
+    "px_over_16": 1406
+   },
+   "taunt": {
+    "frames_compared": 16,
+    "min_psnr": 47.61,
+    "max_abs": 95.0,
+    "mean_abs": 0.3224,
+    "px_over_16": 1646
+   },
+   "defend_pre": {
+    "frames_compared": 8,
+    "min_psnr": 47.49,
+    "max_abs": 71.0,
+    "mean_abs": 0.3376,
+    "px_over_16": 850
+   },
+   "defend": {
+    "frames_compared": 16,
+    "min_psnr": 46.34,
+    "max_abs": 86.0,
+    "mean_abs": 0.4513,
+    "px_over_16": 1656
+   },
+   "defend_pst": {
+    "frames_compared": 12,
+    "min_psnr": 47.61,
+    "max_abs": 67.0,
+    "mean_abs": 0.3353,
+    "px_over_16": 1269
+   },
+   "hit_mid_pst_stunned": {
+    "frames_compared": 16,
+    "min_psnr": 47.8,
+    "max_abs": 79.0,
+    "mean_abs": 0.3011,
+    "px_over_16": 1437
+   },
+   "step_back": {
+    "frames_compared": 14,
+    "min_psnr": 47.3,
+    "max_abs": 80.0,
+    "mean_abs": 0.3479,
+    "px_over_16": 1580
+   },
+   "step_forward": {
+    "frames_compared": 14,
+    "min_psnr": 47.13,
+    "max_abs": 73.0,
+    "mean_abs": 0.3675,
+    "px_over_16": 1572
+   },
+   "stunned_pre": {
+    "frames_compared": 12,
+    "min_psnr": 46.96,
+    "max_abs": 90.0,
+    "mean_abs": 0.3428,
+    "px_over_16": 1137
+   },
+   "stunned": {
+    "frames_compared": 16,
+    "min_psnr": 45.66,
+    "max_abs": 76.0,
+    "mean_abs": 0.5051,
+    "px_over_16": 1625
+   },
+   "stunned_pst": {
+    "frames_compared": 16,
+    "min_psnr": 46.97,
+    "max_abs": 83.0,
+    "mean_abs": 0.3601,
+    "px_over_16": 1627
+   }
+  },
+  "pixel_diff_worst": {
+   "anim": "stunned",
+   "frame": 31,
+   "psnr": 45.66009265956376,
+   "max": 74.0
+  },
+  "pixel_rule": "PSNR >= 32 dB on every compared frame (DXT5 is lossy)",
+  "ok": true
+ },
+ "qa": {
+  "style": {
+   "line_core_max_rgb_p25": 20.0,
+   "stroke_median_units": 1.5,
+   "grain_median": 1.5216488654714306,
+   "grain_p90": 4.778323837528918,
+   "saturation_median": 0.3757575757575758,
+   "accent_hues": 1,
+   "margin_violations": [],
+   "shadow_by_material": {
+    "skin": 0.51,
+    "boot": 0.39,
+    "glove": 0.609,
+    "strap": 0.451,
+    "jacket": 0.583,
+    "suit": 0.462,
+    "pants": 0.448,
+    "metal": 0.579,
+    "sleeve": 0.552,
+    "hair": 0.438,
+    "sash": 0.52
+   },
+   "shadow_coverage": 0.49372415048492313
+  },
+  "motion": {
+   "figure_height": 480.0,
+   "skate": {
+    "attack": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "breakwater": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "defeat": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "hit": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "idle": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "riposte": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "surrender": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "taunt": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "defend_action": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "hit_mid_pst_stunned": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "step_back": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "step_forward": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 0.0,
+      "frames": []
+     }
+    },
+    "stunned_action": {
+     "foot_l": {
+      "total": 0.0,
+      "frames": []
+     },
+     "foot_r": {
+      "total": 1.2,
+      "frames": [
+       [
+        69,
+        1.2
+       ]
+      ]
+     }
+    }
+   },
+   "idle": {
+    "idle": {
+     "head": [
+      6.315182423600898,
+      12.341957851336929
+     ],
+     "max_slot": "sword",
+     "max_travel": 18.106275453275387
+    }
+   }
+  }
+ },
+ "previews": {
+  "anims": {
+   "attack_pre": {
+    "frames": 11,
+    "size": [
+     458,
+     494
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/attack_pre.gif",
+    "gif_bytes": 293757,
+    "sheet": "characters/saela/preview/attack_pre_sheet.png"
+   },
+   "attack1": {
+    "frames": 36,
+    "size": [
+     526,
+     530
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/attack1.gif",
+    "gif_bytes": 955344,
+    "sheet": "characters/saela/preview/attack1_sheet.png"
+   },
+   "attack": {
+    "frames": 10,
+    "size": [
+     526,
+     530
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/attack.gif",
+    "gif_bytes": 262921,
+    "sheet": "characters/saela/preview/attack_sheet.png"
+   },
+   "attack_pst": {
+    "frames": 15,
+    "size": [
+     348,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/attack_pst.gif",
+    "gif_bytes": 390136,
+    "sheet": "characters/saela/preview/attack_pst_sheet.png"
+   },
+   "breakwater": {
+    "frames": 60,
+    "size": [
+     444,
+     578
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/breakwater.gif",
+    "gif_bytes": 1605417,
+    "sheet": "characters/saela/preview/breakwater_sheet.png"
+   },
+   "defeat": {
+    "frames": 64,
+    "size": [
+     552,
+     434
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/defeat.gif",
+    "gif_bytes": 1441227,
+    "sheet": "characters/saela/preview/defeat_sheet.png"
+   },
+   "hit_mid": {
+    "frames": 8,
+    "size": [
+     382,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/hit_mid.gif",
+    "gif_bytes": 182460,
+    "sheet": "characters/saela/preview/hit_mid_sheet.png"
+   },
+   "hit_mid_pst_idle": {
+    "frames": 16,
+    "size": [
+     380,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/hit_mid_pst_idle.gif",
+    "gif_bytes": 418687,
+    "sheet": "characters/saela/preview/hit_mid_pst_idle_sheet.png"
+   },
+   "idle": {
+    "frames": 48,
+    "size": [
+     316,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/idle.gif",
+    "gif_bytes": 1255163,
+    "sheet": "characters/saela/preview/idle_sheet.png"
+   },
+   "riposte": {
+    "frames": 26,
+    "size": [
+     418,
+     448
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/riposte.gif",
+    "gif_bytes": 671667,
+    "sheet": "characters/saela/preview/riposte_sheet.png"
+   },
+   "surrender": {
+    "frames": 32,
+    "size": [
+     312,
+     434
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/surrender.gif",
+    "gif_bytes": 802185,
+    "sheet": "characters/saela/preview/surrender_sheet.png"
+   },
+   "taunt": {
+    "frames": 40,
+    "size": [
+     330,
+     414
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/taunt.gif",
+    "gif_bytes": 1009290,
+    "sheet": "characters/saela/preview/taunt_sheet.png"
+   },
+   "defend_pre": {
+    "frames": 8,
+    "size": [
+     302,
+     448
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/defend_pre.gif",
+    "gif_bytes": 210766,
+    "sheet": "characters/saela/preview/defend_pre_sheet.png"
+   },
+   "defend": {
+    "frames": 32,
+    "size": [
+     234,
+     448
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/defend.gif",
+    "gif_bytes": 827188,
+    "sheet": "characters/saela/preview/defend_sheet.png"
+   },
+   "defend_pst": {
+    "frames": 12,
+    "size": [
+     302,
+     448
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/defend_pst.gif",
+    "gif_bytes": 312467,
+    "sheet": "characters/saela/preview/defend_pst_sheet.png"
+   },
+   "hit_mid_pst_stunned": {
+    "frames": 16,
+    "size": [
+     316,
+     416
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/hit_mid_pst_stunned.gif",
+    "gif_bytes": 369756,
+    "sheet": "characters/saela/preview/hit_mid_pst_stunned_sheet.png"
+   },
+   "step_back": {
+    "frames": 14,
+    "size": [
+     322,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/step_back.gif",
+    "gif_bytes": 370875,
+    "sheet": "characters/saela/preview/step_back_sheet.png"
+   },
+   "step_forward": {
+    "frames": 14,
+    "size": [
+     308,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/step_forward.gif",
+    "gif_bytes": 370000,
+    "sheet": "characters/saela/preview/step_forward_sheet.png"
+   },
+   "stunned_pre": {
+    "frames": 12,
+    "size": [
+     292,
+     418
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/stunned_pre.gif",
+    "gif_bytes": 287320,
+    "sheet": "characters/saela/preview/stunned_pre_sheet.png"
+   },
+   "stunned": {
+    "frames": 48,
+    "size": [
+     204,
+     420
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/stunned.gif",
+    "gif_bytes": 1076424,
+    "sheet": "characters/saela/preview/stunned_sheet.png"
+   },
+   "stunned_pst": {
+    "frames": 16,
+    "size": [
+     294,
+     418
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/stunned_pst.gif",
+    "gif_bytes": 400336,
+    "sheet": "characters/saela/preview/stunned_pst_sheet.png"
+   }
+  },
+  "actions": {
+   "attack@all": {
+    "frames": 36,
+    "size": [
+     526,
+     530
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/attack_whole.gif",
+    "gif_bytes": 958923,
+    "sheet": "characters/saela/preview/attack_whole_sheet.png"
+   },
+   "hit@all": {
+    "frames": 24,
+    "size": [
+     382,
+     412
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/hit_whole.gif",
+    "gif_bytes": 595772,
+    "sheet": "characters/saela/preview/hit_whole_sheet.png"
+   },
+   "defend_action@all": {
+    "frames": 52,
+    "size": [
+     306,
+     448
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/defend_action_whole.gif",
+    "gif_bytes": 1367811,
+    "sheet": "characters/saela/preview/defend_action_whole_sheet.png"
+   },
+   "stunned_action@all": {
+    "frames": 76,
+    "size": [
+     296,
+     420
+    ],
+    "scale": 0.7657,
+    "gif": "characters/saela/preview/stunned_action_whole.gif",
+    "gif_bytes": 1785745,
+    "sheet": "characters/saela/preview/stunned_action_whole_sheet.png"
+   }
+  },
+  "fx": {
+   "attack": {
+    "gif": "characters/saela/preview/attack_fx.gif",
+    "sheet": "characters/saela/preview/attack_fx_sheet.png",
+    "frames": 36
+   },
+   "breakwater": {
+    "gif": "characters/saela/preview/breakwater_fx.gif",
+    "sheet": "characters/saela/preview/breakwater_fx_sheet.png",
+    "frames": 60
+   }
+  },
+  "rest_pose": "characters/saela/preview/rest_pose.png",
+  "parts": "characters/saela/preview/parts.png",
+  "atlas0": "characters/saela/preview/atlas0.png"
+ },
+ "timings_s": {
+  "load": 0.02,
+  "build": 2.12,
+  "qa": 0.92,
+  "verify": 15.79,
+  "previews": 42.02
+ }
+}

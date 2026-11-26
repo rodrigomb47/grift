@@ -1,0 +1,51 @@
+// attack: overhead diagonal cut.  Anticipation (weight back, blade cocked) 0-8, a living hold 8-11,
+// a 4-frame cubic_in strike into contact at 15 with a LIFTED lunge step (the front foot leaves the
+// ground at 12 and stamps down on the hit frame), back_out overshoot into the follow-through, then the
+// body rises (26) and the front foot steps back with a lift arc (26-31); back foot pinned throughout.
+// r5: contact pose re-keyed (blade 35 deg below horizontal, down-forward; off-hand back at the hip);
+// the slash smear is no longer in this bank: Lua spawns saela_fx "slash" at frame 14 (sidecar "spawn").
+// Exported as attack_pre / attack / attack_pst (Klei's X_pre / X / X_pst) plus attack1 = the whole cut.
+{
+  "frames": 36,
+  "poses": [
+    [0,  "guard",   "cubic_out"],
+    [8,  "windup",  "sine_inout"],
+    [11, "windup",  "cubic_in"],
+    [15, "strike",  "back_out"],
+    [20, "follow",  "cubic_inout"],
+    [26, "recover", "sine_inout"],
+    [31, "guard",   "sine_inout"],
+    [35, "guard"]
+  ],
+  "tracks": {
+    // the hold is not a dead freeze: the body sinks a little and the blade cocks further back
+    "hips":        { "y":   [[8, 0, "sine_inout"], [11, 3, "cubic_in"], [15, 0]] },
+    "upper_arm_r": { "rot": [[8, 0, "sine_inout"], [11, -6, "cubic_in"], [15, 0]] },
+    // head lags the lunge by a frame and snaps forward
+    "head":        { "rot": [[11, 0], [14, 5, "cubic_out"], [18, -3, "sine_inout"], [24, 0]] },
+    // the lunge step: lift 26 at 13, stamp down at 15 (hit); the return step lifts 20 at 28.5
+    "ik_foot_r":   { "y":   [[11, 0, "sine_out"], [13, -26, "quad_in"], [15, 0], [26, 0, "sine_out"],
+                             [28.5, -20, "quad_in"], [31, 0]],
+                     "rot": [[11, 0, "sine_out"], [13, -14, "quad_in"], [15, 0], [26, 0], [28.5, -10], [31, 0]] },
+    // ponytail: folds in on the wind-up, streams back on the lunge, overshoots, settles (tip 2 frames later)
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [8, -12, "sine_inout"], [13, -6, "cubic_out"], [18, 26, "sine_inout"],
+                             [24, -10, "sine_inout"], [30, 4, "sine_inout"], [35, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [10, -14, "sine_inout"], [15, -6, "cubic_out"], [20, 32, "sine_inout"],
+                             [26, -14, "sine_inout"], [32, 5, "sine_inout"], [35, 0]] },
+    "side_lock":   { "rot": [[0, 0, "sine_inout"], [9, -6, "sine_inout"], [16, 12, "sine_inout"], [23, -5, "sine_inout"], [30, 0]] },
+    "ahoge":       { "rot": [[0, 0, "sine_inout"], [9, 10, "sine_inout"], [15, -22, "sine_inout"], [21, 10, "sine_inout"], [27, -3, "sine_inout"], [32, 0]] },
+    // sash tails: the hips lunge forward, so the tails stream back, then swing through and settle
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [9, -8, "sine_inout"], [16, 34, "sine_inout"], [23, -10, "sine_inout"], [30, 4, "sine_inout"], [35, 0]] },
+    "sash_2":      { "rot": [[0, 0, "sine_inout"], [11, -10, "sine_inout"], [18, 40, "sine_inout"], [25, -14, "sine_inout"], [32, 5, "sine_inout"], [35, 0]] },
+    // lumin edge flares at contact (the only effect welded to the body)
+    "sword":       { "add": [[12, [0, 0, 0, 0]], [15, [0.10, 0.30, 0.30, 0]], [22, [0, 0, 0, 0]]] }
+  },
+  "events": { "fx": 14, "hit": 15, "sfx_whoosh": 13, "sfx_step": [15, 31], "sfx_cloth": 8 },
+  "spawn": [[14, "saela_fx", "slash"]],
+  "segments": {
+    "attack_pre": [0, 11],
+    "attack":     [11, 21],
+    "attack_pst": [21, 36],
+    "attack1":    [0, 36]
+  }
+}

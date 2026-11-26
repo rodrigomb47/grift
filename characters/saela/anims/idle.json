@@ -1,0 +1,33 @@
+// idle: seamless 48-frame breathing loop on the guard stance.  Hips lead; torso, arms and head follow
+// 2-6 frames late; hair, sash, side lock and ahoge drag 4-6 frames behind (AUTHORING 15).
+// r5 (art review: "barely moves, reads frozen at combat size"): amplitudes ~2.5x - hips dip 12 units and
+// shift their weight back onto the rear foot once per loop, torso/head turn 3-5 degrees, the sword tip
+// sways ~20 units with the blade tilting ~4 degrees, hair and sash swing ~10 degrees.
+// Blink at frame 30 (half, closed, closed, half: 4 frames ~ 0.13 s).
+{
+  "frames": 48,
+  "loop": true,
+  "ease": "sine_inout",
+  "poses": [[0, "guard"]],
+  "tracks": {
+    "hips":        { "pos": [[0, [0, 0]], [24, [-7, 12]]],
+                     "rot": [[0, 0], [24, -2.5]] },
+    "torso":       { "rot": [[2, 0], [26, 4.0]] },
+    "neck":        { "rot": [[4, 0], [28, -2.0]] },
+    "head":        { "rot": [[6, 0], [30, -4.5]] },
+    "upper_arm_r": { "rot": [[3, 0], [27, 6.0]] },
+    "lower_arm_r": { "rot": [[5, 0], [29, -4.0]] },
+    "weapon":      { "rot": [[7, 0], [31, 4.0]] },
+    "upper_arm_l": { "rot": [[4, 0], [28, -7.5]] },
+    "lower_arm_l": { "rot": [[6, 0], [30, 5.0]] },
+    "hand_l":      { "rot": [[8, 0], [32, 9.0]] },
+    "eyes":        { "frame": [[0, "open"], [30, "half"], [31, "closed"], [33, "half"], [34, "open"]] },
+    "brows":       { "frame": [[0, "neutral"], [31, "soft"], [33, "neutral"]] },
+    "hair_tail_1": { "rot": [[8, 0], [32, 9.0]] },
+    "hair_tail_2": { "rot": [[12, 0], [36, 12.0]] },
+    "side_lock":   { "rot": [[7, 0], [31, 6.0]] },
+    "ahoge":       { "rot": [[8, 0], [32, -12.0]] },
+    "sash_1":      { "rot": [[6, -2], [30, 8.0]] },
+    "sash_2":      { "rot": [[10, -2], [34, 11.0]] }
+  }
+}

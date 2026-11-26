@@ -1,0 +1,51 @@
+// breakwater: Saela's signature (DESIGN.md: spends all Tide).  Ebb: she coils low with the blade trailing
+// behind while a lumin tide ring wells up round her feet and the edge brightens (charge hold, trembling).
+// Flow: a 4-frame rising cut (cubic_in into contact at 26) throws up the Breakwater crest in front of her.
+// r5: the feet no longer slide - she coils over planted feet, rises onto the front foot's toes with the
+// back leg extended and LIFTED behind her (26), holds the release with a slow drift (chest arched, head
+// up, smirk), and brings the back foot down straight into the guard stance (50).  All effects are
+// spawned from the saela_fx bank (tide ring halves, rising smear, crest, and the travelling wave that
+// Lua places over the enemy line); only the blade's edge flare stays in this bank.
+{
+  "frames": 60,
+  "poses": [
+    [0,  "guard",      "sine_inout"],
+    [10, "ebb_coil",   "sine_inout"],
+    [22, "ebb_coil",   "cubic_in"],
+    [26, "crest",      "sine_out"],
+    [30, "crest_hold", "linear"],
+    [44, "crest_hold", "sine_inout"],
+    [50, "crest_land", "sine_inout"],
+    [56, "guard"]
+  ],
+  "tracks": {
+    // charge hold: the coil keeps sinking and shivers (2-frame tremble), then the release overshoots
+    "hips":        { "y":   [[10, 0, "sine_inout"], [22, 6, "cubic_in"], [26, 0, "sine_inout"], [30, -4, "sine_inout"], [36, 0]],
+                     "x":   [[30, 0, "linear"], [44, 2]] },
+    "torso":       { "rot": [[12, 0], [14, 1], [16, -0.5], [18, 1.2], [20, -0.5], [22, 0], [30, 0, "sine_inout"], [38, -3, "sine_inout"], [44, 0]] },
+    "upper_arm_r": { "rot": [[10, 0, "sine_inout"], [22, 8, "cubic_in"], [26, 0, "cubic_out"], [29, -10, "sine_inout"], [36, 0]] },
+    "head":        { "rot": [[22, 0], [26, 6, "cubic_out"], [30, -2, "sine_inout"], [34, 0]] },
+    // the back foot leaves the ground BEFORE it travels back into the arabesque
+    "ik_foot_l":   { "y": [[21, 0, "sine_out"], [24, -12, "sine_inout"], [26, 0]] },
+    // energy updraft: hair and sash lift during the charge and flutter; whip on the release
+    "hair_tail_1": { "rot": [[0, 0, "sine_inout"], [10, 6, "sine_inout"], [14, 10], [16, 6], [18, 11], [20, 7], [22, 10, "sine_inout"],
+                             [26, -14, "cubic_out"], [31, 16, "sine_inout"], [38, -6, "sine_inout"], [46, 0]] },
+    "hair_tail_2": { "rot": [[0, 0, "sine_inout"], [12, 8, "sine_inout"], [15, 14], [17, 8], [19, 15], [21, 9], [24, 12, "sine_inout"],
+                             [28, -18, "cubic_out"], [33, 20, "sine_inout"], [40, -8, "sine_inout"], [48, 0]] },
+    "sash_1":      { "rot": [[0, 0, "sine_inout"], [12, 6], [14, 12], [16, 6], [18, 12], [20, 6], [22, 10, "sine_inout"],
+                             [27, -16, "cubic_out"], [32, 14, "sine_inout"], [39, -5, "sine_inout"], [46, 0]] },
+    "sash_2":      { "rot": [[0, 0, "sine_inout"], [13, 8], [15, 16], [17, 8], [19, 16], [21, 8], [24, 12, "sine_inout"],
+                             [29, -20, "cubic_out"], [34, 16, "sine_inout"], [41, -6, "sine_inout"], [48, 0]] },
+    "ahoge":       { "rot": [[0, 0, "sine_inout"], [10, 14, "sine_inout"], [24, 18, "cubic_out"], [27, -26, "sine_inout"], [32, 12, "sine_inout"], [37, -4, "sine_inout"], [42, 0]] },
+    "side_lock":   { "rot": [[0, 0, "sine_inout"], [10, 8, "sine_inout"], [24, 10, "cubic_out"], [27, -12, "sine_inout"], [33, 5, "sine_inout"], [40, 0]] },
+    "eyes":        { "frame": [[0, "open"], [6, "angry"], [30, "half"], [50, "open"]] },
+    "brows":       { "frame": [[0, "neutral"], [6, "angry"], [30, "neutral"]] },
+    "mouth":       { "frame": [[0, "neutral"], [8, "grit"], [24, "shout"], [30, "smirk"], [52, "neutral"]] },
+    // lumin edge charges up (flickering), flashes on the cut, cools down
+    "sword":       { "add": [[8, [0, 0, 0, 0]], [14, [0.10, 0.30, 0.30, 0]], [16, [0.05, 0.18, 0.18, 0]], [18, [0.14, 0.40, 0.40, 0]],
+                             [20, [0.08, 0.26, 0.26, 0]], [22, [0.18, 0.50, 0.50, 0]], [26, [0.32, 0.62, 0.62, 0]], [40, [0, 0, 0, 0]]] }
+  },
+  "events": { "charge": 8, "fx_wave": 25, "hit": 26, "end": 56, "sfx_whoosh": 24, "sfx_impact": 26, "sfx_land": 50 },
+  "spawn": [[6, "saela_fx", "tide_back", "back"], [6, "saela_fx", "tide_front"], [24, "saela_fx", "rise"],
+            [25, "saela_fx", "wave_erupt"], [27, "saela_fx", "wave_travel", "target"]]
+}

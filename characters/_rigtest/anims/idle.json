@@ -10,6 +10,9 @@
     "head":        { "rot": [[0, 0], [28, -2.5], [48, 0]] },
     "upper_arm_r": { "rot": [[0, 0], [24, 3], [48, 0]] },
     "upper_arm_l": { "rot": [[0, 0], [24, -4], [48, 0]] },
-    "eye":         { "frame": [[0, "open"], [30, "closed"], [33, "open"]] }
+    "eye":         { "frame": [[0, "open"], [30, "closed"], [33, "open"]] },
+    // secondary motion: the ponytail follows the head 4 frames late (8 for the tip), opposite sign
+    "hair_tail_1": { "rot": [[4, 0], [32, 4]] },
+    "hair_tail_2": { "rot": [[8, 0], [36, 6]] }
   }
 }

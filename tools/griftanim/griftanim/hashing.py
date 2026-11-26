@@ -13,8 +13,9 @@ validator, so a leading ``#`` can never clash with a real name.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
-__all__ = ["klei_hash", "name_hash", "unknown_name", "is_unknown_name", "SAFE_NAME_RE"]
+__all__ = ["klei_hash", "name_hash", "unknown_name", "is_unknown_name", "is_ascii", "SAFE_NAME_RE"]
 
 _UNKNOWN_RE = re.compile(r"^#[0-9A-Fa-f]{8}$")
 
@@ -23,16 +24,25 @@ _UNKNOWN_RE = re.compile(r"^#[0-9A-Fa-f]{8}$")
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_ .\-]*$")
 
 
+@lru_cache(maxsize=65536)
 def klei_hash(name: str) -> int:
     """sdbm over the lower-cased name with 32-bit wrap.  ``klei_hash("") == 0``.
 
-    CONFIRMED against all 33 hash-table entries in the two sample banks.
-    For non-ASCII input this hashes per Unicode code point, which is OPEN.
+    CONFIRMED for ASCII names against all 33 hash-table entries in the two sample banks.
+    The hash runs over the **UTF-8 bytes** of the name with **ASCII-only** lower-casing (what a C/C++
+    engine doing ``tolower`` per byte in the "C" locale computes).  For non-ASCII names that choice is
+    INFERRED, which is why the validator rejects non-ASCII names (FORMAT.md 3.1).
     """
     h = 0
-    for ch in name.lower():
-        h = (ord(ch) + (h << 6) + (h << 16) - h) & 0xFFFFFFFF
+    for b in name.encode("utf-8"):
+        if 65 <= b <= 90:                 # A-Z only
+            b += 32
+        h = (b + (h << 6) + (h << 16) - h) & 0xFFFFFFFF
     return h
+
+
+def is_ascii(name: str) -> bool:
+    return all(ord(c) < 128 for c in name)
 
 
 def unknown_name(h: int) -> str:

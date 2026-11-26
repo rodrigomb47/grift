@@ -1,0 +1,250 @@
+{
+ "character": "saela_fx",
+ "build_name": "proto_saela_fx",
+ "zip": "out/saela_fx.zip",
+ "zip_bytes": 66164,
+ "texture_format": "dxt5",
+ "atlas_pages": [
+  [
+   1024,
+   1024
+  ]
+ ],
+ "unique_images": 27,
+ "parts": 7,
+ "symbol_frames": 27,
+ "bones": 5,
+ "slots": 7,
+ "element_order": "front_first",
+ "profiles": [
+  "none"
+ ],
+ "anims": {
+  "rise": {
+   "frames": 8,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "slash": {
+   "frames": 8,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "tide_back": {
+   "frames": 28,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "tide_front": {
+   "frames": 28,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "wave_erupt": {
+   "frames": 20,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  },
+  "wave_travel": {
+   "frames": 24,
+   "fps": 30.0,
+   "loop": false,
+   "aliases": [],
+   "events": [],
+   "segments": null
+  }
+ },
+ "exported_anims": [
+  "rise",
+  "slash",
+  "tide_back",
+  "tide_front",
+  "wave_erupt",
+  "wave_travel"
+ ],
+ "warnings": [],
+ "issues": [],
+ "verify": {
+  "zip": "out/saela_fx.zip",
+  "checks": {
+   "strict_parse": true,
+   "build_bytes_roundtrip": true,
+   "anim_bytes_roundtrip": true,
+   "tex_roundtrip": true,
+   "no_validation_errors": true,
+   "all_anims_present": true,
+   "render_zip_matches_source": true
+  },
+  "entries": {
+   "anim.bin": 11407,
+   "build.bin": 1508,
+   "atlas0.tex": 1048713
+  },
+  "validation_errors": [],
+  "element_order": "front_first",
+  "pixel_diff": {
+   "rise": {
+    "frames_compared": 8,
+    "min_psnr": 48.44,
+    "max_abs": 60.0,
+    "mean_abs": 0.0699,
+    "px_over_16": 2032
+   },
+   "slash": {
+    "frames_compared": 8,
+    "min_psnr": 49.52,
+    "max_abs": 49.0,
+    "mean_abs": 0.033,
+    "px_over_16": 892
+   },
+   "tide_back": {
+    "frames_compared": 16,
+    "min_psnr": 42.3,
+    "max_abs": 30.0,
+    "mean_abs": 0.2833,
+    "px_over_16": 819
+   },
+   "tide_front": {
+    "frames_compared": 16,
+    "min_psnr": 41.75,
+    "max_abs": 35.0,
+    "mean_abs": 0.3024,
+    "px_over_16": 748
+   },
+   "wave_erupt": {
+    "frames_compared": 16,
+    "min_psnr": 44.14,
+    "max_abs": 50.0,
+    "mean_abs": 0.2792,
+    "px_over_16": 4439
+   },
+   "wave_travel": {
+    "frames_compared": 16,
+    "min_psnr": 45.2,
+    "max_abs": 64.0,
+    "mean_abs": 0.2109,
+    "px_over_16": 3910
+   }
+  },
+  "pixel_diff_worst": {
+   "anim": "tide_front",
+   "frame": 22,
+   "psnr": 41.745649979207855,
+   "max": 31.0
+  },
+  "pixel_rule": "PSNR >= 32 dB on every compared frame (DXT5 is lossy)",
+  "ok": true
+ },
+ "qa": {
+  "style": {
+   "margin_violations": []
+  },
+  "motion": {
+   "figure_height": 0.0,
+   "skate": {
+    "rise": {},
+    "slash": {},
+    "tide_back": {},
+    "tide_front": {},
+    "wave_erupt": {},
+    "wave_travel": {}
+   },
+   "idle": {}
+  }
+ },
+ "previews": {
+  "anims": {
+   "rise": {
+    "frames": 8,
+    "size": [
+     466,
+     582
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/rise.gif",
+    "gif_bytes": 76499,
+    "sheet": "characters/saela_fx/preview/rise_sheet.png"
+   },
+   "slash": {
+    "frames": 8,
+    "size": [
+     528,
+     510
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/slash.gif",
+    "gif_bytes": 48924,
+    "sheet": "characters/saela_fx/preview/slash_sheet.png"
+   },
+   "tide_back": {
+    "frames": 28,
+    "size": [
+     294,
+     144
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/tide_back.gif",
+    "gif_bytes": 138285,
+    "sheet": "characters/saela_fx/preview/tide_back_sheet.png"
+   },
+   "tide_front": {
+    "frames": 28,
+    "size": [
+     294,
+     138
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/tide_front.gif",
+    "gif_bytes": 134637,
+    "sheet": "characters/saela_fx/preview/tide_front_sheet.png"
+   },
+   "wave_erupt": {
+    "frames": 20,
+    "size": [
+     374,
+     352
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/wave_erupt.gif",
+    "gif_bytes": 221540,
+    "sheet": "characters/saela_fx/preview/wave_erupt_sheet.png"
+   },
+   "wave_travel": {
+    "frames": 24,
+    "size": [
+     450,
+     332
+    ],
+    "scale": 0.7467,
+    "gif": "characters/saela_fx/preview/wave_travel.gif",
+    "gif_bytes": 252123,
+    "sheet": "characters/saela_fx/preview/wave_travel_sheet.png"
+   }
+  },
+  "rest_pose": "characters/saela_fx/preview/rest_pose.png",
+  "parts": "characters/saela_fx/preview/parts.png",
+  "atlas0": "characters/saela_fx/preview/atlas0.png"
+ },
+ "timings_s": {
+  "load": 0.01,
+  "build": 1.71,
+  "qa": 0.01,
+  "verify": 2.48,
+  "previews": 2.81
+ }
+}

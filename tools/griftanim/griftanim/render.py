@@ -6,7 +6,8 @@ contact sheet, an animated GIF and an MP4 (ffmpeg).
 
 Rendering details:
 
-* Quads are drawn back to front (element 0 = front, INFERRED in FORMAT.md).
+* Quads are drawn back to front.  ``element_order="front_first"`` (default) treats element 0
+  as the front-most (INFERRED in FORMAT.md 5.2); ``"back_first"`` the opposite.
 * The atlas region is mapped onto the quad with an affine transform
   (Pillow, bilinear) in premultiplied alpha, then composited "over" in float32.
   Regions drawn much smaller than their texel size are pre-shrunk with a box
@@ -68,6 +69,7 @@ class RenderResult:
     view: View
     layers: list[str]
     warnings: list[str] = field(default_factory=list)
+    indices: list[int] = field(default_factory=list)     # anim frame number of each rendered frame
 
 
 def _font(size: int = 13):
@@ -82,12 +84,14 @@ class Renderer:
     (defaults to the same bank - pass another bank to preview a shared anim
     set on a different build)."""
 
-    def __init__(self, anim_bank: AnimBank, build_bank: AnimBank | None = None):
+    def __init__(self, anim_bank: AnimBank, build_bank: AnimBank | None = None,
+                 element_order: str = "front_first"):
         self.anim_bank = anim_bank
         self.build_bank = build_bank or anim_bank
         if anim_bank.anims is None:
             raise ValueError(f"{anim_bank.source or 'bank'} has no anim.bin")
-        self.scene = Scene(anim_bank.anims, self.build_bank.build)
+        self.element_order = element_order
+        self.scene = Scene(anim_bank.anims, self.build_bank.build, element_order=element_order)
         self._atlases: dict[int, Image.Image] = {}
         self._sprites: dict[tuple, tuple[Image.Image, float, float]] = {}
 
@@ -317,7 +321,7 @@ class Renderer:
         notes = notes or {}
         imgs = [self.render_frame(layers, k, view, opts, notes.get(k)) for k in ks]
         return RenderResult(imgs, layers[0].frame_rate or 30.0, view, [a.name for a in layers],
-                            list(self.scene.warnings))
+                            list(self.scene.warnings), ks)
 
 
 # --------------------------------------------------------------------------
@@ -331,11 +335,13 @@ def _flatten(img: Image.Image, bg=(52, 54, 64)) -> Image.Image:
     return base.convert("RGB")
 
 
-def save_frames(frames: Sequence[Image.Image], out_dir, prefix: str = "frame") -> list[Path]:
+def save_frames(frames: Sequence[Image.Image], out_dir, prefix: str = "frame",
+                indices: Sequence[int] | None = None) -> list[Path]:
+    """Write ``<prefix>_NNNN.png``; NNNN = the anim frame number (``indices``) or the position."""
     d = Path(out_dir)
     d.mkdir(parents=True, exist_ok=True)
     paths = []
-    for i, f in enumerate(frames):
+    for i, f in zip(indices if indices is not None else range(len(frames)), frames):
         p = d / f"{prefix}_{i:04d}.png"
         f.save(p, compress_level=3)
         paths.append(p)
@@ -424,9 +430,9 @@ def render_to_files(renderer: Renderer, anim_names: Sequence[str], out_dir,
     out.mkdir(parents=True, exist_ok=True)
     written: dict = {"frames": len(res.frames), "fps": res.fps,
                      "size": [res.view.width, res.view.height], "warnings": res.warnings}
-    idx = list(range(len(res.frames))) if frames is None else list(frames)
+    idx = list(res.indices) if res.indices else list(range(len(res.frames)))   # out-of-range frames dropped
     if "png" in formats:
-        written["png"] = [str(p) for p in save_frames(res.frames, out / f"{stem}_frames", stem)]
+        written["png"] = [str(p) for p in save_frames(res.frames, out / f"{stem}_frames", stem, idx)]
     if "sheet" in formats:
         p = out / f"{stem}_sheet.png"
         contact_sheet(res.frames, title=f"{' + '.join(res.layers)}  ({len(res.frames)} frames @ {res.fps:g} fps)",

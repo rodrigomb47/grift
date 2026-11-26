@@ -1,0 +1,54 @@
+// r5: brows keyed; flash in the "flash" track group; deliberate foot motion declared in "allow_slide".
+// defeat: recoil (4), stagger back (12), knees buckle into a one-knee kneel on the planted blade (22),
+// a trembling hold, then she lets go (32) and falls back flat (46) with a small settle.  The sword
+// stays planted and topples about its tip through the handoff slot "sword_free" (AUTHORING 11).
+{
+  "frames": 64,
+  "poses": [
+    [0,  "guard",   "cubic_out"],
+    [4,  "recoil",  "sine_inout"],
+    [12, "stagger", "quad_in"],
+    [22, "kneel",   "sine_inout"],
+    [32, "kneel",   "quad_in"],
+    [46, "down",    "sine_inout"],
+    [64, "down"]
+  ],
+  "tracks": {
+    // the kneel is held, not frozen: shoulders heave once
+    "torso":       { "rot": [[22, 0, "sine_inout"], [27, -3, "sine_inout"], [32, 0, "quad_in"], [40, -10, "quad_in"], [46, 0]] },
+    "hips":        { "y":   [[44, 0, "quad_in"], [46, 1.5, "quad_out"], [50, 0]] },      // impact squash on landing
+    "head":        { "rot": [[44, 0, "quad_in"], [47, 6, "sine_inout"], [52, 0]] },
+    "eyes":        { "frame": [[0, "open"], [2, "hurt"], [16, "hurt"], [22, "half"], [40, "closed"]] },
+    "brows":       { "frame": [[0, "neutral"], [2, "knit"], [22, "worried"], [40, "soft"]] },
+    "mouth":       { "frame": [[0, "neutral"], [2, "hurt"], [26, "grit"], [34, "hurt"]] },
+    // secondary: the ponytail and sash lag the fall and slap down after the body lands
+    "hair_tail_1": { "rot": [[4, 0, "sine_inout"], [10, -14, "sine_inout"], [18, 10, "sine_inout"], [24, 0, "sine_inout"],
+                             [38, 0, "quad_in"], [44, 18, "cubic_out"], [50, 4, "sine_inout"], [56, 0]] },
+    "hair_tail_2": { "rot": [[4, 0, "sine_inout"], [12, -16, "sine_inout"], [20, 12, "sine_inout"], [26, 0, "sine_inout"],
+                             [40, 0, "quad_in"], [46, 22, "cubic_out"], [52, 5, "sine_inout"], [58, 0]] },
+    "ahoge":       { "rot": [[0, 0], [3, 20, "sine_inout"], [8, -10, "sine_inout"], [14, 0], [44, 0, "cubic_out"], [47, 20, "sine_inout"], [52, -8, "sine_inout"], [57, 0]] },
+    // (lying down, positive rotation pushes hair up off the floor and the sash into it: lifts only)
+    "sash_1":      { "rot": [[34, 0, "quad_in"], [42, -16, "cubic_out"], [50, -4, "sine_inout"], [56, 0]] },
+    "sash_2":      { "rot": [[36, 0, "quad_in"], [44, -20, "cubic_out"], [52, -4, "sine_inout"], [58, 0]] },
+    // handoff: the held sword hides on the release frame, the free twin shows at the same world spot
+    // the stagger is a lifted backward stumble of the front foot, not a slide
+    "ik_foot_r":   { "y":   [[5, 0, "sine_out"], [8.5, -16, "quad_in"], [12, 0]] },
+    "sword":       { "visible": [[0, true], [32, false]] },
+    "sword_free":  { "visible": [[0, false], [32, true]] },
+    // the free sword's bone, in world space (r5: shifted +2.0,+2.9 with the bigger grip): planted (tip at 199.5,-7.4) until 36, then it topples about
+    // the tip with gravity timing (angle 41 -> 10 as quad_in over 36-44, sampled on the arc), one bounce
+    "sword_drop":  { "pos": [[0, [63.5, -97.8]], [36, [63.5, -97.8], "linear"], [38.4, [59.0, -90.6], "linear"],
+                             [40.2, [51.0, -75.4], "linear"], [42.1, [41.5, -48.6], "linear"], [44, [36.4, -20.6], "quad_out"],
+                             [46, [37.2, -31.6], "quad_in"], [48, [36.4, -20.6]]],
+                     "rot": [[0, 41], [36, 41, "linear"], [38.4, 38, "linear"], [40.2, 32, "linear"], [42.1, 22, "linear"],
+                             [44, 10, "quad_out"], [46, 14, "quad_in"], [48, 10]] },
+    "*":           { "add":  [[0, [0.42, 0.06, 0.04, 0]], [2, [0.28, 0.03, 0.02, 0]], [7, [0, 0, 0, 0]]],
+                     "tint": [[46, [1, 1, 1]], [64, [0.84, 0.84, 0.92]]] }
+  },
+  // the red damage flash can be dropped by export settings if the engine flashes fighters itself
+  "track_groups": { "flash": ["*.add"] },
+  // knees buckle (14-24) and the fall (34-48) move the feet on purpose: the QA skate check skips them
+  "allow_slide": [[0, 6], [12, 24], [32, 50]],
+  "events": { "impact": 0, "knee": 22, "release": 32, "collapse": 46, "sfx_impact": 0, "sfx_land": 46 },
+  "aliases": ["death"]
+}

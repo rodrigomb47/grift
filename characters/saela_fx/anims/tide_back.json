@@ -1,0 +1,12 @@
+// Spawned by saela "breakwater" at its frame 6 (the back half of the tide ring at her feet;
+// placement "back": behind / in front of the fighter).
+{
+  "frames": 28,
+  "tracks": {
+    "tide":       { "pos": [[0, [-11, -4]]], "scale": [[0, 0.6, "cubic_out"], [6, 1.0, "sine_inout"], [18, 1.15, "cubic_out"], [28, 1.9]] },
+    "fx_tide_back": { "visible": [[0, true]],
+                    "frame": [[0, 0], [2, 1], [4, 2], [6, 0], [8, 1], [10, 2],
+                              [12, 0], [14, 1], [16, 2], [18, 0], [20, 1], [22, 2], [24, 0], [26, 1]],
+                    "alpha": [[0, 0], [4, 0.9], [20, 0.9, "sine_in"], [28, 0]] }
+  }
+}

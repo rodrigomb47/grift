@@ -1,0 +1,10 @@
+// Spawned by saela "attack" at its frame 14 (sidecar "spawn"), at the fighter's origin and facing.
+// The smear art is traced from the attack's real blade path (make_parts.py), so frame j sits on the
+// blade at attack frame 14 + j.  The glow twin is on the "glow" colour channel (TEX.md T3, untested).
+{
+  "frames": 8,
+  "tracks": {
+    "fx_slash":      { "visible": [[0, true]], "frame": [[0, 0, "linear"], [3, 3]], "alpha": [[0, 1], [3, 1, "cubic_in"], [7, 0]] },
+    "fx_slash_glow": { "visible": [[0, true]], "frame": [[0, 0, "linear"], [3, 3]], "alpha": [[0, 1], [2, 1, "cubic_in"], [5, 0]] }
+  }
+}

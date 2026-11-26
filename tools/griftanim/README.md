@@ -20,6 +20,7 @@ It is the core of our pipeline for making original NPC art and animation. The fo
 It also **authors** characters: a directory of text files (`character.json` with parts, bones, slots, IK and poses, plus `anims/*.json` keyframes) and SVG/PNG art compiles to a mod-ready zip.
 Every pack is verified: the zip is re-read strictly and its renders are pixel-diffed against the source rig. Previews are written for review.
 The manual is [`docs/pipeline/AUTHORING.md`](../../docs/pipeline/AUTHORING.md); the worked example is [`characters/_rigtest`](../../characters/_rigtest).
+The first real character is [`characters/saela`](../../characters/saela). Its art is drawn in code with **`griftanim.ink`**: brush-like variable-width outlines, hard cel-shadow crescents and tapered strokes, written as plain SVG paths (AUTHORING.md 4.1). Paper grain on fills is an atlas option (`"grain"`, AUTHORING.md 4.2).
 
 > **Status:** verified against the two real banks we have (`hesh.png.zip` and `boss_bog_monster_slide.zip` from the DemocraticRace mod). Files are reproduced byte for byte and renders are coherent. **Nothing has been loaded in the running game yet.** The INFERRED/OPEN items below are what in-game tests must settle.
 
@@ -45,6 +46,11 @@ python3 -m griftanim info path/to/bank.zip
 | `pack DIR OUT.zip [--encoder auto\|magick\|numpy]` | Back to a mod-ready zip. Validates first and refuses on errors unless `--force`. |
 | `pack characters/<id> [-o OUT.zip]` | **Compile a character source** (directory with `character.json`). Writes the zip (default `out/<id>.zip`), `<id>.anim_meta.json` and `<id>_anim_meta.lua` (events). Then verifies: strict re-read, byte round trip, validation, zip-vs-source pixel diff. Writes previews to `<id>/preview/`. Options: `--format dxt5\|bgra`, `--no-preview`, `--no-verify`, `--verify-all`, `--preview-dir`. Exit 1 on failure. |
 | `preview characters/<id> [--anim a,b] [--frames 5,9]` | Render a character **straight from its source** (no zip, no DXT): GIFs, sheets, rest pose, parts sheet into `<id>/preview/source/`. For fast iteration. |
+| `inspect characters/<id> [--anim A --frame K \| --pose P] [--want BONE=x,y[,rot]] [--json]` | Numbers for one rig state: bone world transforms, each slot's ink extent (ground contact: `bottom` > 0 is below y = 0), and the pose values that put a bone at a wanted world spot. AUTHORING.md 9.5. |
+| `qa characters/<id> [--json]` | Style metrics (line core, stroke width, grain, saturation, margins, shadow coverage) and motion checks (planted-foot skate, idle amplitude). Also run by `pack` as warnings. AUTHORING.md 14.2. |
+| `portrait characters/<id> [--anim A --frame K \| --pose P] [--crop bust\|head] [--size 600] [-o PNG]` | RGBA portrait PNG re-rasterised from the SVGs (default 600x600 bust, the format of DemocraticRace's working `custom_portrait`). |
+| `reorder BANK OUT.zip` | Reverse every frame's element list (front_first <-> back_first), `tz` re-derived. |
+| `order-probe BANK [--front RE] [--back RE]` | Infer a proven bank's draw-order convention from face-over-head overlaps (FORMAT.md 5.2.1). |
 | `hash NAME...` | Klei name hashes. |
 
 `render` options:
@@ -53,7 +59,7 @@ python3 -m griftanim info path/to/bank.zip
 |---|---|
 | `--overlay NAME` | Draw another anim on top. Repeatable, e.g. `--anim idle --overlay idle_fx`. |
 | `--build OTHER.zip` | Take the symbols and atlas from another bank. For shared anim sets. |
-| `--frames 0:30:2` | Frame selection. Also accepts `5` or `1,4,9`. |
+| `--frames 0:30:2` | Frame selection. Also accepts `5` or `1,4,9`. PNGs are named by anim frame number (`idle_0009.png`); out-of-range frames are skipped. |
 | `--formats png,sheet,gif,mp4` | Which outputs to write. |
 | `--scale S` / `--max-size N` | Pixels per build unit. By default the render fits `--max-size` and never upscales. |
 | `--flip` | The game's runtime `SetXFlip`, i.e. the other facing. |
@@ -61,6 +67,11 @@ python3 -m griftanim info path/to/bank.zip
 | `--quads` | Outline every quad (debug). |
 | `--transparent`, `--bg R G B` | Background. |
 | `--no-ground`, `--no-origin`, `--no-label` | Hide the guides. |
+| `--element-order front_first\|back_first` | Draw-order convention (default front_first = element 0 in front, INFERRED). |
+
+`pack` options added in r5: `--element-order` and `--build-name` (characters: build a draw-order test
+variant), `--no-qa`; for unpacked directories `--bbox changed|all|keep` (default `changed`: frames edited
+since `unpack` get a fresh bbox and `tz = index`; unedited frames keep their bytes) and `--bbox-inset`.
 
 Example:
 
@@ -109,9 +120,10 @@ render_to_files(Renderer(bank), ["idle"], "out/", RenderOptions(bbox=True))
 | `easing` | Easing curves (linear, step, cubic/sine/expo/back/elastic/bounce families, smoothstep, steps, CSS bezier). |
 | `character` | Character source format: JSONC loader, schema validation with did-you-mean errors, data model. |
 | `atlas` | Rasterise parts (cairosvg/Pillow), trim, add the 4 px pad, MaxRects power-of-two packing with page spill; `make_build`; atlas and parts previews. |
-| `bake` | `Rig`: track sampling, pose layering, FK, two-bone IK; `bake_anims` → `AnimFile`; anim metadata (events). |
-| `preview` | `SourceRenderer` (renders the rig without any bank), GIF/sheet writer with size limits, rest pose with skeleton. |
-| `compile` | `compile_character`: source → zip + sidecars → verify → previews. |
+| `bake` | `Rig`: track sampling, pose layering, FK, two-bone IK; `bake_anims` → `AnimFile`; anim metadata (events); `pose_anim`, `solve_local_delta` (world spot → pose values). |
+| `preview` | `SourceRenderer` (renders the rig without any bank), GIF/sheet writer with size limits, rest pose with skeleton, `pose_report` (ink extents, what `inspect` prints). |
+| `compile` | `compile_character`: source → zip + sidecars → QA → verify → previews (incl. FX composites). |
+| `qa` | Style and motion checks (`run_qa`), `ink_hull`. |
 
 ### Model conventions
 
@@ -124,15 +136,16 @@ These are the rules the code follows. Labels come from FORMAT.md: CONFIRMED mean
 | Build frame | `x, y` = **centre** of the image rectangle in symbol space (the symbol pivot is (0,0)); `w, h` = display size. UVs are normalised with v = 0 at the top. | CONFIRMED |
 | Symbol timeline | Entry *i* covers `[frame_num, frame_num + duration)`; `Element.symbol_frame` picks the covering entry. `image_index = 0xFFFFFFFF` marks a blank frame. | CONFIRMED |
 | Colour | `Element.mult` / `Element.add` are in **R,G,B,A** order in the model; the file stores A,B,G,R. Flash semantics: `out = in·mult + add`. | CONFIRMED |
-| Draw order | Element 0 of a frame is the **front-most**; the renderer draws the list in reverse. | INFERRED (strong) |
+| Draw order | Element 0 of a frame is the **front-most**; the renderer draws the list in reverse. Switchable everywhere (`export.element_order`, `--element-order`, `reorder`) until settled (FORMAT.md 5.2.1). `tz` is always the element index. | INFERRED (strong) |
 | Nested anims | An element whose symbol is not a build symbol but names an anim instances that anim. Colour composes child first, then parent. | CONFIRMED (geometry) / INFERRED (colour) |
 | Facing | Not in the format. The game x-flips at runtime; `--flip` does the same. | INFERRED |
-| Frame bbox | `AnimFrame.bbox = (cx, cy, w, h)`, or `None`. On save, `None` becomes the union of the transformed quads (no inset); stored values are kept as they are. | CONFIRMED (approx.) |
+| Frame bbox | `AnimFrame.bbox = (cx, cy, w, h)`, or `None`. On save, `None` becomes the union of the transformed quads (no inset); stored values are kept, except that `pack` of an unpacked dir recomputes frames edited since `unpack`. Klei's boxes equal union-minus-pad only on axis-aligned frames (FORMAT.md 5.8). | CONFIRMED (approx.) |
+| Names | ASCII only (non-ASCII is a validation error); the hash runs over UTF-8 bytes with ASCII lower-casing. An anim may not share a name with a build symbol; every anim needs ≥ 1 frame. | CONFIRMED (ASCII) / INFERRED (non-ASCII) |
 | String table | The `(hash, string)` table read from a file is reused verbatim while it still matches the names in use. Otherwise it is regenerated. Symbols are written sorted by hash. | CONFIRMED |
 
 ### Textures
 
-Default output is **DXT5 with a single mip level, straight alpha, KTEX v2 header, true size in both headers**. This is the only layout seen working in shipped mods. Encoders:
+Default output is **DXT5 with a single mip level, straight alpha, KTEX v2 header, true size in both headers**. This is the only layout seen working in shipped mods. An optional mip chain (`export.mips`, `KTex.from_image(mips=N)`) exists for in-game test T5 only. Encoders:
 
 | Encoder | Quality / speed |
 |---|---|
@@ -153,7 +166,7 @@ cd tools/griftanim
 python3 -I -B -m pytest -q        # add --basetemp=<dir> to control where temp files go
 ```
 
-154 tests (72 format/IO + 82 authoring). Sample-based tests read `$GRIFTANIM_SAMPLES` (expects `hesh.png.zip` and `boss_bog_monster_slide.zip`) and skip when the files are absent: 123 pass without samples, 31 skip. The `_rigtest` tests read `characters/_rigtest` from this repo. Third-party sample files are **not** in this repo.
+197 tests: format/IO, authoring, ink/grain, the review fixes (`test_review_fixes.py`: element order, edited-bank bbox/tz refresh, validator gaps, hashing, segments, track groups, sound cues, spawns, portrait, mips), 10 for `characters/saela` + `saela_fx` (Tier-1 names, ground contact, planted feet, idle amplitude, style QA, handoff, FX alignment), and an **independent parser cross-check** (`independent_parse.py` shares no code with griftanim; `test_independent.py` runs it on a fresh compile and on every zip in `out/`). Sample-based tests read `$GRIFTANIM_SAMPLES` (expects `hesh.png.zip` and `boss_bog_monster_slide.zip`) and skip when the files are absent. The `_rigtest` and Saela tests read `characters/` from this repo. Third-party sample files are **not** in this repo.
 
 The tests cover:
 - byte-identical round trips of both samples' bins, textures, zips and unpack/pack;
@@ -166,7 +179,7 @@ The tests cover:
 - render conventions on synthetic banks: placement, element-0-front, rotation without mirroring, flip, tint, nesting with colour;
 - sample renders checked against Klei's stored bboxes;
 - CLI and validator;
-- authoring (`test_authoring.py`): easing, JSONC, validation errors, sampling and loop wrap, pose/track layering, FK sign conventions, z/visibility/alpha, IK reach and foot orientation, packing, raster pivot maths, compile + verify (bgra max diff ≤ 2, DXT5 PSNR ≥ 32 dB), sidecars, the full `_rigtest` with preview size limits, and the CLI.
+- authoring (`test_authoring.py`): easing, JSONC, validation errors, sampling and loop wrap, pose/track layering, FK sign conventions, z/visibility/alpha, bone scale/skew and slot tint channels, mirrored slots, IK reach and foot orientation, packing, raster pivot maths, compile + verify (bgra max diff ≤ 2, DXT5 PSNR ≥ 32 dB), sidecars, the full `_rigtest` with preview size limits, `_rigtest` ground contact on every frame plus the seamless prop handoff, the pose report and solver, and the CLI.
 
 ## Validation renders (what was looked at)
 
@@ -193,8 +206,21 @@ The file formats were learned by reading two MIT-licensed community projects:
 
 No code from either project is included or executed. This package is an independent implementation. The test data is our own synthetic art; the third-party sample banks are only read from outside the repo.
 
+## Characters in this repo
+
+| Directory | What |
+|---|---|
+| `characters/_rigtest` | labelled test rig for the first in-game run (`out/_rigtest.zip`, `_rigtest_front0.zip`, `_rigtest_back0.zip`) |
+| `characters/saela` | first real NPC (combat bank, profile `combat`); `make_parts.py` also generates the two below |
+| `characters/saela_fx` | her FX bank (smears traced from the blade path, crest, tide ring) |
+| `characters/saela_dialog` | her dialog build (same SVGs at 4 texels/unit, mood idles) |
+| `characters/_lib/humanoid` | shared engine-generic anims driven by per-character poses (AUTHORING.md 9.1.3) |
+
+The end-to-end plan and tomorrow's checklist are in [`docs/pipeline/PIPELINE.md`](../../docs/pipeline/PIPELINE.md).
+
 ## Next steps
 
-- Done: the atlas packer, the rig/pose/IK baker, and profile anim-name checks (`"profile": "combat"`, INTEGRATION.md 5.5). See AUTHORING.md.
-- In-game tests: TEX.md T0–T7 and INTEGRATION.md section 6. Load `out/_rigtest.zip` first: its labelled parts show draw order, facing, origin and scale (AUTHORING.md 16).
+- Done: the atlas packer, the rig/pose/IK baker, profile anim-name checks, segments, FX banks with spawn composites, QA, portraits. See AUTHORING.md.
+- Draw order: `griftanim order-probe` on the user's proven humanoid banks, then `out/_rigtest_front0.zip` vs `_rigtest_back0.zip` in game (FORMAT.md 5.2.1).
+- In-game tests: TEX.md T0–T7 and INTEGRATION.md section 6. Load the `_rigtest` variants first: their labelled parts show draw order, facing, origin and scale (AUTHORING.md 16).
 - Once the game scripts and the user's banks arrive: confirm the anim names, origin and world scale, then update the profile lists in `compile.py` (`PROFILE_NAMES`).

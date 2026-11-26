@@ -24,11 +24,11 @@ import numpy as np
 from PIL import Image
 
 from .binformat import AnimFile, Build
-from .scene import compute_bboxes
+from .scene import Scene, compute_bboxes, frame_bounds, frame_fingerprint
 from .tex import KTex
 
 __all__ = ["AnimBank", "BUILD_FILE", "ANIM_FILE", "load_bank", "unpack_bank", "pack_dir",
-           "MANIFEST_FILE"]
+           "MANIFEST_FILE", "refresh_edited_frames", "BBOX_MODES", "reorder_elements"]
 
 MANIFEST_FILE = "manifest.json"
 
@@ -51,6 +51,8 @@ class AnimBank:
     source: str = ""
     #: raw bytes as loaded, used to report whether a re-save is byte-identical
     raw: dict[str, bytes] = field(default_factory=dict, repr=False)
+    #: notes from :func:`pack_dir` (frames whose bbox/tz were recomputed, and why)
+    notes: list[str] = field(default_factory=list)
 
     # ---- loading
     @classmethod
@@ -183,6 +185,9 @@ def unpack_bank(bank: AnimBank, out_dir, crops: bool = False, keep_tex: bool = T
     if bank.anims is not None:
         (d / "anim.json").write_text(json.dumps(bank.anims.to_dict(), indent=1))
         man["anim"] = "anim.json"
+        # per-frame content hashes: pack_dir recomputes bbox and tz only for frames edited since
+        man["anim_frame_fingerprints"] = [[a.name, [frame_fingerprint(f) for f in a.frames]]
+                                          for a in bank.anims.anims]
     for name, tex in bank.textures.items():
         entry = {"info": tex.info()}
         try:
@@ -221,13 +226,67 @@ def unpack_bank(bank: AnimBank, out_dir, crops: bool = False, keep_tex: bool = T
     return man
 
 
-def pack_dir(src_dir, encoder: str = "auto", fmt: str = "dxt5") -> AnimBank:
+BBOX_MODES = ("changed", "all", "keep")
+
+
+def refresh_edited_frames(bank: AnimBank, fingerprints: list | None, mode: str = "changed",
+                          inset: float = 0.0) -> list[str]:
+    """Make stored frame bboxes and element ``tz`` consistent with the element lists.
+
+    * ``mode="changed"`` (default): a frame whose content fingerprint differs from the one recorded
+      at unpack time (or every frame, when there is no record and its stored bbox is stale, see
+      :func:`griftanim.validate._bbox_is_stale`) gets ``tz = index`` on every element and a fresh
+      bbox (union of its quads, shrunk by ``inset``).  Untouched frames keep their bytes, so an
+      unedited unpack/pack round trip stays byte-identical.
+    * ``mode="all"``: every frame is refreshed (tz = index, bbox recomputed).
+    * ``mode="keep"``: nothing is changed (the old behaviour; the validator still warns).
+
+    Returns human-readable notes."""
+    if mode not in BBOX_MODES:
+        raise ValueError(f"bbox mode must be one of {BBOX_MODES}")
+    if bank.anims is None or mode == "keep":
+        return []
+    from .validate import _bbox_is_stale, _ranges
+    known = {}
+    if fingerprints:
+        for name, fps in fingerprints:
+            known.setdefault(name, fps)
+    scene = Scene(bank.anims, bank.build) if bank.build is not None else None
+    notes = []
+    for a in bank.anims.anims:
+        fps = known.get(a.name)
+        redo = []
+        for k, fr in enumerate(a.frames):
+            if mode == "all":
+                hit = True
+            elif fps is not None:
+                hit = k >= len(fps) or fps[k] != frame_fingerprint(fr)
+            else:
+                hit = fr.bbox is not None and scene is not None and _bbox_is_stale(scene, a, k, fr.bbox)
+            if hit:
+                redo.append(k)
+                for e in fr.elements:
+                    e.tz = None
+                fr.bbox = frame_bounds(scene, a, k, inset) if scene is not None else None
+        if redo and mode != "all":
+            why = "edited since unpack" if fps is not None else "stored bbox did not match the content"
+            notes.append(f"anim {a.name!r}: frame(s) {_ranges(redo)} {why}: bbox recomputed, tz = index")
+    if mode == "all":
+        notes.append("every frame: bbox recomputed, tz = index (--bbox all)")
+    return notes
+
+
+def pack_dir(src_dir, encoder: str = "auto", fmt: str = "dxt5", bbox_mode: str = "changed",
+             bbox_inset: float = 0.0) -> AnimBank:
     """Build an :class:`AnimBank` from an unpacked directory (see :func:`unpack_bank`).
 
     Textures: a material's PNG is re-encoded unless the original ``.tex`` is
     present and the PNG pixels still match the manifest hash, in which case the
     original bytes are reused (lossless round trip).  Without a PNG the ``.tex``
-    is used as is.  Frames without a ``bbox`` get one computed on save."""
+    is used as is.
+
+    Frame bboxes and ``tz``: see :func:`refresh_edited_frames` (``bbox_mode``).  Frames without
+    a ``bbox`` get one computed on save.  What was refreshed is listed in ``bank.notes``."""
     d = Path(src_dir)
     man = json.loads((d / MANIFEST_FILE).read_text()) if (d / MANIFEST_FILE).exists() else {}
     bank = AnimBank(source=str(d))
@@ -235,6 +294,7 @@ def pack_dir(src_dir, encoder: str = "auto", fmt: str = "dxt5") -> AnimBank:
         bank.build = Build.from_dict(json.loads((d / "build.json").read_text()))
     if (d / "anim.json").exists():
         bank.anims = AnimFile.from_dict(json.loads((d / "anim.json").read_text()))
+        bank.notes = refresh_edited_frames(bank, man.get("anim_frame_fingerprints"), bbox_mode, bbox_inset)
     materials = bank.build.materials if bank.build else []
     for m in materials:
         png, texf = d / _png_name(m), d / m
@@ -250,3 +310,19 @@ def pack_dir(src_dir, encoder: str = "auto", fmt: str = "dxt5") -> AnimBank:
         else:
             raise FileNotFoundError(f"material {m}: neither {png.name} nor {texf.name} in {d}")
     return bank
+
+
+def reorder_elements(bank: AnimBank) -> int:
+    """Reverse the element list of every frame and reset ``tz`` to the new index: turns a
+    front-first bank into a back-first one and vice versa (``griftanim reorder``).  Bboxes do not
+    change.  Returns the number of frames touched."""
+    n = 0
+    if bank.anims is None:
+        return 0
+    for a in bank.anims.anims:
+        for fr in a.frames:
+            fr.elements.reverse()
+            for e in fr.elements:
+                e.tz = None
+            n += 1
+    return n
