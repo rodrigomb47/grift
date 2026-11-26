@@ -1,0 +1,11 @@
+// hit: red flash on every slot, knock-back, hurt face, recover to guard.
+{
+  "frames": 20,
+  "poses": [[0, "guard", "cubic_out"], [3, "recoil", "sine_inout"], [8, "recoil", "cubic_inout"], [20, "guard"]],
+  "tracks": {
+    "root": { "x": [[0, 0], [3, -16, "cubic_out"], [10, -10, "cubic_inout"], [20, 0]] },
+    "*":    { "add": [[0, [0.85, 0.2, 0.2, 0]], [3, [0.45, 0.1, 0.1, 0], "cubic_out"], [8, [0, 0, 0, 0]]] }
+  },
+  "events": { "impact": 0 },
+  "aliases": ["hit_mid"]
+}

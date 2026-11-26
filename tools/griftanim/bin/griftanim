@@ -1,0 +1,18 @@
+#!/usr/bin/env -S python3 -I
+"""Launcher for the griftanim CLI that is safe to run in isolated mode.
+
+`python3 -I` ignores PYTHONPATH, user site-packages and the current directory,
+which is what we want when the inputs are untrusted downloads.  This script
+puts only its own project directory on sys.path, then runs the CLI:
+
+    python3 -I /home/user/grift/tools/griftanim/bin/griftanim info some_bank.zip
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.dont_write_bytecode = True
+
+from griftanim.cli import main  # noqa: E402
+
+sys.exit(main())

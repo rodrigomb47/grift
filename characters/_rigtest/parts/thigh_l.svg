@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="147" viewBox="0 0 42 147">
+<rect x="4" y="4" width="34" height="139" rx="17" fill="#4f6738" stroke="#000" stroke-width="3"/>
+<text x="21" y="73.5" font-family="DejaVu Sans, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 21 73.5)">thigh_l</text>
+<circle cx="21" cy="21" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<path d="M16 126h10M21 121v10" stroke="#000" stroke-width="2"/>
+</svg>

@@ -1,0 +1,19 @@
+// defeat: stagger, knees buckle (IK), fall onto the back with a bounce, eyes close.
+// The body falls by moving/rotating the hips; the IK foot targets slide along the ground,
+// so the legs stay planted instead of swinging up with the root.
+{
+  "frames": 64,
+  "poses": [
+    [0,  "guard",  "cubic_out"],
+    [4,  "recoil", "sine_inout"],
+    [14, "kneel",  "cubic_in"],
+    [24, "kneel",  "bounce_out"],     // hold on the knees, then topple; the ease on a key shapes
+    [36, "down"]                      //   the segment AFTER it, so the bounce lands at frame 36
+  ],
+  "tracks": {
+    "eye":    { "frame": [[0, "open"], [4, "hurt"], [44, "closed"]] },
+    "mouth":  { "frame": [[0, "closed"], [4, "open"], [50, "closed"]] }
+  },
+  "events": { "collapse": 36 },
+  "aliases": ["death"]
+}

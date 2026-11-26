@@ -1,0 +1,22 @@
+// attack: wind-up (anticipation hold), fast strike with overshoot, follow-through, recover.
+{
+  "frames": 36,
+  "poses": [
+    [0,  "guard",  "cubic_out"],
+    [9,  "windup", "sine_inout"],
+    [13, "windup", "expo_in"],        // hold the wind-up, then explode into the strike
+    [17, "strike", "back_out"],       // overshoot past the strike pose
+    [22, "follow", "cubic_inout"],
+    [36, "guard"]
+  ],
+  "tracks": {
+    "sword":    { "z": [[0, 0], [5, -100], [15, 0]] },          // blade goes behind the body during the wind-up
+    "fx_slash": {
+      "visible": [[0, false], [15, true], [24, false]],
+      "frame":   [[15, 0, "linear"], [19, 3]],                    // flipbook 0..3 over frames 15..19
+      "alpha":   [[15, 1], [19, 1, "cubic_in"], [24, 0]]
+    }
+  },
+  "events": { "fx": 15, "hit": 17 },
+  "aliases": ["attack1"]
+}

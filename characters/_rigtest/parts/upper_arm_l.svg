@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="114" viewBox="0 0 34 114">
+<rect x="4" y="4" width="26" height="106" rx="13" fill="#9c7247" stroke="#000" stroke-width="3"/>
+<text x="17" y="57" font-family="DejaVu Sans, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 17 57)">upper_arm_l</text>
+<circle cx="17" cy="17" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<path d="M12 97h10M17 92v10" stroke="#000" stroke-width="2"/>
+</svg>

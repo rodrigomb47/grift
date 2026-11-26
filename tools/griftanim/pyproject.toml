@@ -1,0 +1,25 @@
+[project]
+name = "griftanim"
+version = "0.1.0"
+description = "Read, write, validate and preview Griftlands animation banks (build.bin / anim.bin / atlas0.tex)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "Pillow>=10.1"]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+griftanim = "griftanim.cli:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["griftanim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"

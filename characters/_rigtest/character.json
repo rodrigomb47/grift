@@ -1,0 +1,177 @@
+// _rigtest: end-to-end test rig for the griftanim authoring pipeline (not a real NPC).
+// Coloured capsules, labelled; white rings = part pivots, "+" = where the child pivot must land.
+// Manual: docs/pipeline/AUTHORING.md.  Regenerate the SVGs with make_parts.py.
+{
+  "format": "griftanim.character/1",
+  "id": "_rigtest",
+  "build_name": "griftanim_rigtest",
+  "description": "Humanoid test rig: full bone set, symbol swaps, IK legs, FX flipbook, z-order and colour keys.",
+  "scale": 1.0,              // build units per rig (SVG) unit
+  "texture_scale": 1.0,      // atlas texels per build unit
+  "facing": "right",
+  "profile": "none",         // test rig: no engine anim-name check
+
+  "atlas": { "max_size": 4096, "pot": true, "pad": 4 },
+
+  // ---------------------------------------------------------------- parts (= build symbols)
+  // pivot = [x, y] in the SVG's own units (y down).  Limbs hang down from their pivot.
+  "parts": {
+    "torso":       { "src": "parts/torso.svg", "pivot": [42, 150] },
+    "hips":        { "src": "parts/hips.svg",  "pivot": [38, 22] },
+    "neck":        { "src": "parts/neck.svg",  "pivot": [17, 32] },
+    "head":        { "src": "parts/head.svg",  "pivot": [42, 72] },
+    "eye":         { "pivot": [12, 10], "frames": [
+                       { "name": "open",   "src": "parts/eye_open.svg" },
+                       { "name": "closed", "src": "parts/eye_closed.svg" },
+                       { "name": "hurt",   "src": "parts/eye_hurt.svg" } ] },
+    "mouth":       { "pivot": [11, 9], "frames": [
+                       { "name": "closed", "src": "parts/mouth_closed.svg" },
+                       { "name": "open",   "src": "parts/mouth_open.svg" },
+                       { "name": "grit",   "src": "parts/mouth_grit.svg" } ] },
+    "upper_arm_r": { "src": "parts/upper_arm_r.svg", "pivot": [17, 17] },
+    "lower_arm_r": { "src": "parts/lower_arm_r.svg", "pivot": [15, 15] },
+    "hand_r":      { "pivot": [20, 8], "frames": [
+                       { "name": "open", "src": "parts/hand_r_open.svg" },
+                       { "name": "fist", "src": "parts/hand_r_fist.svg" } ] },
+    "upper_arm_l": { "src": "parts/upper_arm_l.svg", "pivot": [17, 17] },
+    "lower_arm_l": { "src": "parts/lower_arm_l.svg", "pivot": [15, 15] },
+    "hand_l":      { "pivot": [20, 8], "frames": [
+                       { "name": "open", "src": "parts/hand_l_open.svg" },
+                       { "name": "fist", "src": "parts/hand_l_fist.svg" } ] },
+    "thigh_r":     { "src": "parts/thigh_r.svg", "pivot": [21, 21] },
+    "shin_r":      { "src": "parts/shin_r.svg",  "pivot": [18, 18] },
+    "foot_r":      { "src": "parts/foot_r.svg",  "pivot": [16, 16] },
+    "thigh_l":     { "src": "parts/thigh_l.svg", "pivot": [21, 21] },
+    "shin_l":      { "src": "parts/shin_l.svg",  "pivot": [18, 18] },
+    "foot_l":      { "src": "parts/foot_l.svg",  "pivot": [16, 16] },
+    "sword":       { "src": "parts/sword.svg",   "pivot": [18, 172] },
+    "fx_slash":    { "pivot": [140, 140], "frames": [
+                       { "src": "parts/fx_slash_0.svg" }, { "src": "parts/fx_slash_1.svg" },
+                       { "src": "parts/fx_slash_2.svg" }, { "src": "parts/fx_slash_3.svg" } ] }
+  },
+
+  // ---------------------------------------------------------------- skeleton (rest pose)
+  // pos = joint position in the PARENT's space; origin (0,0) = ground between the feet.
+  "bones": [
+    { "name": "root" },
+    { "name": "hips",        "parent": "root",        "pos": [0, -230] },
+    { "name": "torso",       "parent": "hips",        "pos": [0, -10] },
+    { "name": "neck",        "parent": "torso",       "pos": [4, -140] },
+    { "name": "head",        "parent": "neck",        "pos": [0, -20] },
+    { "name": "upper_arm_r", "parent": "torso",       "pos": [6, -128] },
+    { "name": "lower_arm_r", "parent": "upper_arm_r", "pos": [0, 80] },
+    { "name": "hand_r",      "parent": "lower_arm_r", "pos": [0, 72] },
+    { "name": "weapon",      "parent": "hand_r",      "pos": [0, 12] },
+    { "name": "upper_arm_l", "parent": "torso",       "pos": [-6, -128] },
+    { "name": "lower_arm_l", "parent": "upper_arm_l", "pos": [0, 80] },
+    { "name": "hand_l",      "parent": "lower_arm_l", "pos": [0, 72] },
+    { "name": "thigh_r",     "parent": "hips",        "pos": [10, 6] },
+    { "name": "shin_r",      "parent": "thigh_r",     "pos": [0, 105] },
+    { "name": "foot_r",      "parent": "shin_r",      "pos": [0, 105] },
+    { "name": "thigh_l",     "parent": "hips",        "pos": [-10, 6] },
+    { "name": "shin_l",      "parent": "thigh_l",     "pos": [0, 105] },
+    { "name": "foot_l",      "parent": "shin_l",      "pos": [0, 105] },
+    { "name": "ik_foot_r",   "parent": "root",        "pos": [10, -14] },   // IK targets = ankles
+    { "name": "ik_foot_l",   "parent": "root",        "pos": [-10, -14] },
+    { "name": "fx",          "parent": "root",        "pos": [16, -360] }   // shoulder height: slash arc centre
+  ],
+
+  // legs follow their IK targets; knees bend forward (+1 = lower bone turns clockwise)
+  "ik": [
+    { "name": "leg_r", "bones": ["thigh_r", "shin_r"], "end": "foot_r", "target": "ik_foot_r", "bend": 1 },
+    { "name": "leg_l", "bones": ["thigh_l", "shin_l"], "end": "foot_l", "target": "ik_foot_l", "bend": 1 }
+  ],
+
+  // ---------------------------------------------------------------- slots: listed BACK to FRONT
+  // name = exported layer; bone/part default to the slot name.  z overrides list order (higher = front).
+  "slots": [
+    { "name": "upper_arm_l" }, { "name": "lower_arm_l" }, { "name": "hand_l", "frame": "open" },
+    { "name": "thigh_l" }, { "name": "shin_l" }, { "name": "foot_l" },
+    { "name": "hips" },
+    { "name": "thigh_r" }, { "name": "shin_r" }, { "name": "foot_r" },
+    { "name": "torso" },
+    { "name": "neck" },
+    { "name": "head" },
+    { "name": "eye",   "bone": "head", "pos": [16, -42] },
+    { "name": "mouth", "bone": "head", "pos": [22, -20] },
+    { "name": "sword", "bone": "weapon", "rot": 90 },        // blade points forward in the rest pose
+    { "name": "upper_arm_r" }, { "name": "lower_arm_r" }, { "name": "hand_r", "frame": "open" },
+    { "name": "fx_slash", "bone": "fx", "visible": false, "z": 100, "scale": 1.8 }
+  ],
+
+  // ---------------------------------------------------------------- pose library
+  // Values are DELTAS from the rest pose (rot in degrees, + = clockwise on screen).
+  // Anything a pose does not mention is at rest when that pose is keyed.
+  "poses": {
+    "guard": {
+      "hips":        { "y": 10 },
+      "torso":       { "rot": 6 },
+      "head":        { "rot": -5 },
+      "upper_arm_r": { "rot": -30 }, "lower_arm_r": { "rot": -75 }, "hand_r": { "frame": "fist" },
+      "weapon":      { "rot": -20 },
+      "upper_arm_l": { "rot": -15 }, "lower_arm_l": { "rot": -60 }, "hand_l": { "frame": "fist" },
+      "ik_foot_r":   { "pos": [22, 0] },
+      "ik_foot_l":   { "pos": [-20, 0] }
+    },
+    "windup": {
+      "extends": "guard",
+      "hips":        { "pos": [-6, 14] },
+      "torso":       { "rot": -10 },
+      "head":        { "rot": 4 },
+      "upper_arm_r": { "rot": -195 }, "lower_arm_r": { "rot": 45 },   // -195, not +165: go up the FRONT
+      "weapon":      { "rot": 60 },
+      "upper_arm_l": { "rot": -45 }, "lower_arm_l": { "rot": -40 },
+      "mouth":       { "frame": "grit" }
+    },
+    "strike": {
+      "extends": "guard",
+      "hips":        { "pos": [14, 16] },
+      "torso":       { "rot": 18 },
+      "head":        { "rot": -6 },
+      "upper_arm_r": { "rot": -105 }, "lower_arm_r": { "rot": -10 },
+      "weapon":      { "rot": 90 },                                     // blade continues the arm
+      "upper_arm_l": { "rot": 30 }, "lower_arm_l": { "rot": -30 },
+      "ik_foot_r":   { "pos": [44, 0] },
+      "mouth":       { "frame": "grit" }
+    },
+    "follow": {
+      "extends": "strike",
+      "torso":       { "rot": 24 },
+      "upper_arm_r": { "rot": -45 }, "lower_arm_r": { "rot": -5 },
+      "weapon":      { "rot": 105 },
+      "mouth":       { "frame": "open" }
+    },
+    "recoil": {
+      "extends": "guard",
+      "hips":        { "pos": [-8, 6] },
+      "torso":       { "rot": -16 },
+      "head":        { "rot": -14 },
+      "upper_arm_r": { "rot": 10 }, "lower_arm_r": { "rot": -40 },
+      "upper_arm_l": { "rot": 25 }, "lower_arm_l": { "rot": -20 },
+      "eye":         { "frame": "hurt" },
+      "mouth":       { "frame": "open" }
+    },
+    "kneel": {
+      "hips":        { "pos": [-6, 70] },
+      "torso":       { "rot": 28 },
+      "head":        { "rot": 22 },
+      "upper_arm_r": { "rot": -10 }, "lower_arm_r": { "rot": -10 }, "hand_r": { "frame": "open" },
+      "upper_arm_l": { "rot": 5 },  "lower_arm_l": { "rot": -5 },
+      "ik_foot_r":   { "pos": [30, 0] },
+      "ik_foot_l":   { "pos": [-30, 0] },
+      "eye":         { "frame": "hurt" },
+      "mouth":       { "frame": "open" }
+    },
+    "down": {
+      "hips":        { "pos": [-40, 200], "rot": -80 },     // pelvis on the ground, body lying backwards
+      "head":        { "rot": 12 },
+      "upper_arm_r": { "rot": -20 }, "lower_arm_r": { "rot": -15 }, "hand_r": { "frame": "open" },
+      "upper_arm_l": { "rot": 15 },  "lower_arm_l": { "rot": -10 }, "hand_l": { "frame": "open" },
+      "weapon":      { "rot": 40 },
+      "ik_foot_r":   { "pos": [120, 0], "rot": -55 },        // feet slide forward on the ground (IK)
+      "ik_foot_l":   { "pos": [95, 0], "rot": -50 },         //   and roll onto the heels (end_rot: target)
+      "eye":         { "frame": "closed" },
+      "mouth":       { "frame": "open" }
+    }
+  }
+}
