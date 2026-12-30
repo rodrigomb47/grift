@@ -17,7 +17,7 @@ This file has no story spoilers. The code lists characters by number only.
 | Reward | The game's battle points are doubled, then split equally between everyone who took part, you included. Knocked-out members count. Points that do not divide evenly go to whoever has least. |
 | Retries | Each battle pays once. |
 | Permanent loss | If the game ever removes a character for good, their wallet is split between the others. Battle knockouts never count. |
-| Shopping | Companions buy only their own upgrades, and only when the game's other requirements are met. You buy yours. Shared purchases and points earned outside battles are yours. |
+| Shopping | Companions buy only their own upgrades, and only when the game's other requirements are met. They may use the shared crafting materials. You buy yours. Shared purchases and points earned outside battles are yours. |
 | Saves | Wallets are stored per save slot, so loading a save restores them. |
 
 ## Layout
